@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1000" viewBox="0 0 1440 1000" role="img" aria-labelledby="title description">
+  <title id="title">แบบร่างหน้าเข้าสู่ระบบและการสร้างบัญชี</title>
+  <desc id="description">หน้าเข้าสู่ระบบเดียวสำหรับเจ้าของ ผู้ดูแล และผู้เช่า พร้อมภาพอธิบายว่าใครเป็นผู้สร้างบัญชี</desc>
+  <defs>
+    <style>
+      text { font-family: "Leelawadee UI", Tahoma, sans-serif; fill: #172033; }
+      .muted { fill: #64748b; }
+      .label { font-size: 17px; font-weight: 600; }
+    </style>
+  </defs>
+  <rect width="1440" height="1000" fill="#f4f7fb"/>
+  <rect x="0" y="0" width="1440" height="78" fill="#ffffff"/>
+  <path d="M0 77.5H1440" stroke="#dce4ee"/>
+  <text x="120" y="49" font-size="22" font-weight="700">ระบบบริหารจัดการหอพัก</text>
+  <text x="1320" y="48" text-anchor="end" class="muted" font-size="15">เข้าสู่ระบบ</text>
+
+  <text x="720" y="145" text-anchor="middle" font-size="32" font-weight="700">ลงชื่อเข้าใช้บัญชีของคุณ</text>
+  <text x="720" y="179" text-anchor="middle" class="muted" font-size="16">เจ้าของ ผู้ดูแล และผู้เช่า ใช้หน้าเข้าสู่ระบบเดียวกัน</text>
+
+  <!-- Login screen -->
+  <rect x="110" y="220" width="560" height="530" rx="16" fill="#ffffff" stroke="#d8e1ed" stroke-width="1.5"/>
+  <text x="155" y="278" font-size="25" font-weight="700">เข้าสู่ระบบ</text>
+  <text x="155" y="309" class="muted" font-size="15">กรอกอีเมลและรหัสผ่านที่ได้รับหรือสร้างไว้</text>
+  <text x="155" y="370" class="label">อีเมล</text>
+  <rect x="155" y="386" width="470" height="56" rx="7" fill="#ffffff" stroke="#b8c4d4" stroke-width="1.5"/>
+  <text x="174" y="421" class="muted" font-size="16">name@example.com</text>
+  <text x="155" y="485" class="label">รหัสผ่าน</text>
+  <rect x="155" y="501" width="470" height="56" rx="7" fill="#ffffff" stroke="#b8c4d4" stroke-width="1.5"/>
+  <text x="174" y="536" class="muted" font-size="16">กรอกรหัสผ่าน</text>
+  <text x="625" y="536" text-anchor="end" class="muted" font-size="14">แสดง</text>
+  <rect x="155" y="590" width="470" height="58" rx="8" fill="#2563eb"/>
+  <text x="390" y="627" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="700">เข้าสู่ระบบ</text>
+  <text x="390" y="687" text-anchor="middle" class="muted" font-size="14">ไม่มีปุ่มสมัครเจ้าของหรือเลือกบทบาทในหน้านี้</text>
+
+  <!-- Account provisioning flow -->
+  <rect x="710" y="220" width="620" height="530" rx="16" fill="#ffffff" stroke="#d8e1ed" stroke-width="1.5"/>
+  <text x="755" y="278" font-size="23" font-weight="700">บัญชีแต่ละบทบาทได้มาอย่างไร</text>
+
+  <circle cx="778" cy="337" r="18" fill="#dbeafe"/>
+  <text x="778" y="343" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">1</text>
+  <text x="813" y="335" font-size="17" font-weight="700">ติดตั้งครั้งแรก: สร้างเจ้าของ</text>
+  <text x="813" y="362" class="muted" font-size="15">ผู้ติดตั้งเปิด /setup ให้เจ้าของตั้งบัญชีครั้งเดียว</text>
+
+  <path d="M778 361V406" stroke="#94a3b8" stroke-width="2"/>
+  <circle cx="778" cy="435" r="18" fill="#dbeafe"/>
+  <text x="778" y="441" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">2</text>
+  <text x="813" y="433" font-size="17" font-weight="700">เจ้าของ: เพิ่มหรือเชิญผู้ดูแล</text>
+  <text x="813" y="460" class="muted" font-size="15">แต่ละคนมีบัญชีของตัวเอง เจ้าของกำหนดสิทธิ์</text>
+
+  <path d="M778 459V504" stroke="#94a3b8" stroke-width="2"/>
+  <circle cx="778" cy="533" r="18" fill="#dbeafe"/>
+  <text x="778" y="539" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">3</text>
+  <text x="813" y="531" font-size="17" font-weight="700">ผู้เช่า: ผูกบัญชีกับสัญญา</text>
+  <text x="813" y="558" class="muted" font-size="15">เจ้าของหรือผู้ดูแลเชื่อมบัญชีผู้เช่ากับสัญญา</text>
+
+  <rect x="755" y="606" width="530" height="100" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="780" y="641" font-size="15" font-weight="700">ไม่มีการเลือกบทบาทบนหน้าเข้าสู่ระบบ</text>
+  <text x="780" y="669" class="muted" font-size="14">ระบบอ่านบทบาทจากบัญชีที่เจ้าของหรือผู้ติดตั้งกำหนด</text>
+  <text x="780" y="690" class="muted" font-size="14">และตรวจสิทธิ์ก่อนทำงานแต่ละรายการ</text>
+
+  <!-- Role summary -->
+  <text x="110" y="815" font-size="21" font-weight="700">ตัวอย่างสิทธิ์หลังเข้าสู่ระบบ</text>
+  <rect x="110" y="840" width="390" height="108" rx="11" fill="#ffffff" stroke="#d8e1ed"/>
+  <text x="135" y="875" font-size="17" font-weight="700">เจ้าของ</text>
+  <text x="135" y="905" class="muted" font-size="14">จัดการผู้ดูแลและอนุมัติรายจ่าย</text>
+  <text x="135" y="928" class="muted" font-size="14">รวมถึงงานของผู้ดูแลตามสิทธิ์ที่ตกลง</text>
+
+  <rect x="525" y="840" width="390" height="108" rx="11" fill="#ffffff" stroke="#d8e1ed"/>
+  <text x="550" y="875" font-size="17" font-weight="700">ผู้ดูแล</text>
+  <text x="550" y="905" class="muted" font-size="14">จัดการห้อง จอง สัญญา บิล และคืนห้อง</text>
+  <text x="550" y="928" class="muted" font-size="14">ไม่มีสิทธิ์จัดการบัญชีผู้ดูแล/อนุมัติรายจ่าย</text>
+
+  <rect x="940" y="840" width="390" height="108" rx="11" fill="#ffffff" stroke="#d8e1ed"/>
+  <text x="965" y="875" font-size="17" font-weight="700">ผู้เช่า</text>
+  <text x="965" y="905" class="muted" font-size="14">ดูเฉพาะสัญญาและบิลของตนเอง</text>
+  <text x="965" y="928" class="muted" font-size="14">และส่งหลักฐานชำระตามสิทธิ์</text>
+</svg>

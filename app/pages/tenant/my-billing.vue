@@ -120,7 +120,7 @@ function openDocument(invoice: DemoInvoice, kind: BillingDocumentKind) {
 </template>
 
 <style scoped>
-.my-billing-page { max-width: 52rem; margin-inline: auto; padding: 2rem 1rem; font-family: system-ui, sans-serif; color: #0f172a; }
+.my-billing-page { max-width: 52rem; margin-inline: auto; padding: 2rem 1rem; color: #0f172a; }
 .panel { border: 1px solid #cbd5e1; border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
 .slip-form { margin-top: .75rem; padding-top: .75rem; border-top: 1px dashed #94a3b8; }
 label { display: grid; gap: .4rem; margin-block: .5rem; }

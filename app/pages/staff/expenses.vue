@@ -172,7 +172,7 @@ function submitReview() {
 
 <style scoped>
 /* จุดแก้ความกว้าง/ช่องไฟ: max-width, padding และ gap; ใช้การ์ดเพื่ออ่านได้ทั้งหน้าจอแคบ/กว้าง */
-.expenses-page { max-width: 64rem; margin-inline: auto; padding: 2rem 1rem; font-family: system-ui, sans-serif; color: #0f172a; }
+.expenses-page { max-width: 64rem; margin-inline: auto; padding: 2rem 1rem; color: #0f172a; }
 .panel { border: 1px solid #cbd5e1; border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
 .fields, .expense-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
 label { display: grid; min-width: 0; gap: .4rem; margin-block: .5rem; }

@@ -275,112 +275,149 @@ function printRental(rental: Rental) {
 
 <template>
   <main class="rental-page">
-    <NuxtLink to="/">กลับหน้าแรก</NuxtLink>
     <h1>สัญญาเช่า</h1>
 
-    <form @submit.prevent="addRental">
-      <!-- เปลี่ยนวิธีแล้วล้างข้อมูลของวิธีก่อนหน้า -->
-      <label for="rental-mode">วิธีสร้างสัญญา</label>
-      <select id="rental-mode" v-model="mode" @change="resetForm">
-        <option value="booking">สร้างจากรายการจอง</option>
-        <option value="direct">กรอกสัญญาโดยตรง</option>
-      </select>
+    <section class="panel">
+      <h2>สร้างสัญญาเช่า</h2>
+      <form @submit.prevent="addRental">
+        <div class="fields">
+          <!-- เปลี่ยนวิธีแล้วล้างข้อมูลของวิธีก่อนหน้า -->
+          <div class="field">
+            <label for="rental-mode">วิธีสร้างสัญญา</label>
+            <select id="rental-mode" v-model="mode" @change="resetForm">
+              <option value="booking">สร้างจากรายการจอง</option>
+              <option value="direct">กรอกสัญญาโดยตรง</option>
+            </select>
+          </div>
 
-      <!-- แสดงส่วนนี้เมื่อเลือกสร้างจากการจอง -->
-      <template v-if="mode === 'booking'">
-        <label for="booking-room">รายการจอง</label>
-        <select
-          id="booking-room"
-          v-model="selectedRoom"
-          required
-          @change="fillFromBooking"
-        >
-          <option value="" disabled>เลือกรายการจอง</option>
-          <option
-            v-for="booking in pendingBookings"
-            :key="booking.roomNumber"
-            :value="booking.roomNumber"
-          >
-            {{ booking.roomNumber }} — {{ booking.guestName }}
-          </option>
-        </select>
+          <!-- แสดงส่วนนี้เมื่อเลือกสร้างจากการจอง -->
+          <template v-if="mode === 'booking'">
+            <div class="field">
+              <label for="booking-room">รายการจอง</label>
+              <select
+                id="booking-room"
+                v-model="selectedRoom"
+                required
+                @change="fillFromBooking"
+              >
+                <option value="" disabled>เลือกรายการจอง</option>
+                <option
+                  v-for="booking in pendingBookings"
+                  :key="booking.roomNumber"
+                  :value="booking.roomNumber"
+                >
+                  {{ booking.roomNumber }} — {{ booking.guestName }}
+                </option>
+              </select>
+              <p v-if="!pendingBookings.length">
+                ยังไม่มีรายการจองที่รอทำสัญญา
+              </p>
+            </div>
+          </template>
 
-        <p v-if="!pendingBookings.length">
-          ยังไม่มีรายการจองที่รอทำสัญญา
-        </p>
-      </template>
+          <!-- แสดงส่วนนี้เมื่อเลือกกรอกโดยตรง -->
+          <template v-else>
+            <div class="field">
+              <label for="rental-room">ห้องว่าง</label>
+              <select id="rental-room" v-model="form.roomNumber" required>
+                <option value="" disabled>เลือกห้อง</option>
+                <option
+                  v-for="roomNumber in directRooms"
+                  :key="roomNumber"
+                  :value="roomNumber"
+                >
+                  {{ roomNumber }}
+                </option>
+              </select>
+              <p v-if="!directRooms.length">
+                ไม่มีห้องว่างสำหรับทำสัญญาโดยตรง
+              </p>
+            </div>
+          </template>
 
-      <!-- แสดงส่วนนี้เมื่อเลือกกรอกโดยตรง -->
-      <template v-else>
-        <label for="rental-room">ห้องว่าง</label>
-        <select id="rental-room" v-model="form.roomNumber" required>
-          <option value="" disabled>เลือกห้อง</option>
-          <option
-            v-for="roomNumber in directRooms"
-            :key="roomNumber"
-            :value="roomNumber"
-          >
-            {{ roomNumber }}
-          </option>
-        </select>
+          <!-- v-model อ่านและแก้ค่าของ form ใน rentals.vue -->
+          <div class="field">
+            <label for="tenant-name">ชื่อผู้เช่า</label>
+            <input id="tenant-name" v-model="form.tenantName" required>
+          </div>
 
-        <p v-if="!directRooms.length">
-          ไม่มีห้องว่างสำหรับทำสัญญาโดยตรง
-        </p>
-      </template>
+          <div class="field">
+            <label for="rental-start">วันเริ่มสัญญา</label>
+            <input
+              id="rental-start"
+              v-model="form.startDate"
+              type="date"
+              required
+            >
+          </div>
 
-      <!-- v-model อ่านและแก้ค่าของ form ใน rentals.vue -->
-      <label for="tenant-name">ชื่อผู้เช่า</label>
-      <input id="tenant-name" v-model="form.tenantName" required>
+          <div class="field">
+            <label for="tenant-phone">เบอร์โทรผู้เช่า</label>
+            <input id="tenant-phone" v-model="form.tenantPhone" type="tel" required>
+          </div>
 
-      <label for="rental-start">วันเริ่มสัญญา</label>
-      <input
-        id="rental-start"
-        v-model="form.startDate"
-        type="date"
-        required
-      >
+          <div class="field">
+            <label for="tenant-id-card">เลขบัตรประชาชน</label>
+            <input id="tenant-id-card" v-model="form.tenantIdCard" required>
+          </div>
 
-      <label for="tenant-phone">เบอร์โทรผู้เช่า</label>
-      <input id="tenant-phone" v-model="form.tenantPhone" type="tel" required>
+          <div class="field">
+            <label for="emergency-contact">ผู้ติดต่อฉุกเฉิน (ชื่อและเบอร์โทร)</label>
+            <input id="emergency-contact" v-model="form.emergencyContact" required>
+          </div>
 
-      <label for="tenant-id-card">เลขบัตรประชาชน</label>
-      <input id="tenant-id-card" v-model="form.tenantIdCard" required>
+          <div class="field">
+            <label for="initial-water">มิเตอร์น้ำเริ่มต้น</label>
+            <input id="initial-water" v-model="form.initialWaterMeter" type="number" min="0" step="0.01" required>
+          </div>
 
-      <label for="emergency-contact">ผู้ติดต่อฉุกเฉิน (ชื่อและเบอร์โทร)</label>
-      <input id="emergency-contact" v-model="form.emergencyContact" required>
+          <div class="field">
+            <label for="initial-electricity">มิเตอร์ไฟเริ่มต้น</label>
+            <input id="initial-electricity" v-model="form.initialElectricityMeter" type="number" min="0" step="0.01" required>
+          </div>
 
-      <label for="initial-water">มิเตอร์น้ำเริ่มต้น</label>
-      <input id="initial-water" v-model="form.initialWaterMeter" type="number" min="0" step="0.01" required>
+          <div class="field">
+            <label for="security-deposit">เงินประกันรวมตามสัญญา (บาท)</label>
+            <input id="security-deposit" v-model="form.securityDeposit" type="number" min="0" step="0.01" required>
+          </div>
 
-      <label for="initial-electricity">มิเตอร์ไฟเริ่มต้น</label>
-      <input id="initial-electricity" v-model="form.initialElectricityMeter" type="number" min="0" step="0.01" required>
+          <div class="field">
+            <label for="minimum-months">จำนวนเดือนขั้นต่ำตามสัญญา</label>
+            <input id="minimum-months" v-model="form.minimumMonths" type="number" min="1" step="1" required>
+          </div>
+        </div>
 
-      <!-- แสดงเงินจองจากรายการเดิม เพื่อให้เห็นจำนวนที่จะนำไปหักจากเงินประกัน -->
-      <p>เงินจองที่นำมาหัก: {{ money(reservationDepositCents) }}</p>
-      <label for="security-deposit">เงินประกันรวมตามสัญญา (บาท)</label>
-      <input id="security-deposit" v-model="form.securityDeposit" type="number" min="0" step="0.01" required>
-      <template v-if="depositPreview?.dueCents">
-        <p>ต้องรับเงินประกันส่วนที่เหลือ {{ money(depositPreview.dueCents) }} บาทให้ครบก่อนบันทึกสัญญา</p>
-        <label><input v-model="form.securityReceivedConfirmed" type="checkbox" required> ยืนยันว่าได้รับเงินประกันส่วนที่เหลือครบแล้ว</label>
-      </template>
-      <label for="minimum-months">จำนวนเดือนขั้นต่ำตามสัญญา</label>
-      <input id="minimum-months" v-model="form.minimumMonths" type="number" min="1" step="1" required>
-      <p v-if="depositPreview">
-        <template v-if="depositPreview.exceedsSecurity">เงินประกันรวมต้องไม่น้อยกว่าเงินจองที่รับแล้ว ({{ money(reservationDepositCents) }})</template>
-        <template v-else-if="depositPreview.dueCents > 0">ต้องชำระเงินประกันส่วนที่เหลือให้ครบก่อนบันทึกสัญญา</template>
-        <template v-else>เงินจองครอบคลุมเงินประกันแล้ว</template>
-      </p>
+        <!-- แสดงเงินจองจากรายการเดิม เพื่อให้เห็นจำนวนที่จะนำไปหักจากเงินประกัน -->
+        <div class="summary-box">
+          <p>เงินจองที่นำมาหัก: <strong>{{ money(reservationDepositCents) }}</strong></p>
+          <template v-if="depositPreview?.dueCents">
+            <p>ต้องรับเงินประกันส่วนที่เหลือ <strong>{{ money(depositPreview.dueCents) }} บาท</strong> ให้ครบก่อนบันทึกสัญญา</p>
+            <label class="confirm-check">
+              <input v-model="form.securityReceivedConfirmed" type="checkbox" required>
+              <span>ยืนยันว่าได้รับเงินประกันส่วนที่เหลือครบแล้ว</span>
+            </label>
+          </template>
+          <p v-if="depositPreview" :class="{ 'warn-text': depositPreview.exceedsSecurity }">
+            <template v-if="depositPreview.exceedsSecurity">เงินประกันรวมต้องไม่น้อยกว่าเงินจองที่รับแล้ว ({{ money(reservationDepositCents) }})</template>
+            <template v-else-if="depositPreview.dueCents > 0">ต้องชำระเงินประกันส่วนที่เหลือให้ครบก่อนบันทึกสัญญา</template>
+            <template v-else>เงินจองครอบคลุมเงินประกันแล้ว</template>
+          </p>
+        </div>
 
-      <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
-      <button type="submit">เพิ่มสัญญา</button>
-    </form>
+        <p v-if="errorMessage" role="alert" class="alert-box error">{{ errorMessage }}</p>
+        <div class="actions">
+          <button type="submit" class="primary-btn">เพิ่มสัญญา</button>
+        </div>
+      </form>
+    </section>
 
+    <section class="panel">
     <h2>สัญญาปัจจุบัน</h2>
-    <p v-if="!activeRentals.length">ยังไม่มีรายการสัญญาเช่า</p>
+    <p v-if="!activeRentals.length" class="empty-state">ยังไม่มีรายการสัญญาเช่า</p>
 
     <!-- ตารางอ่านรายการจาก rentals ที่ใช้ร่วมกัน -->
-    <table v-else>
+      <div v-else class="table-wrap">
+    <table>
       <thead>
         <tr>
           <th scope="col">เลขห้อง</th>
@@ -398,55 +435,166 @@ function printRental(rental: Rental) {
           <td>{{ rental.startDate }}</td>
           <td>รวม {{ money(rental.securityDepositCents) }} · รับแล้ว {{ money(rental.securityDepositCents - rental.securityBalanceCents) }} · คงค้าง {{ money(rental.securityBalanceCents) }}</td>
           <td>{{ rental.minimumMonths }} เดือน · เงื่อนไขเงินประกันระบุในสัญญา</td>
-          <td><button type="button" @click="printRental(rental)">พิมพ์สัญญา</button></td>
+          <td><button type="button" class="secondary-btn" @click="printRental(rental)">พิมพ์สัญญา</button></td>
         </tr>
       </tbody>
     </table>
+    </div>
+    </section>
+
+    <section class="panel">
     <h2>ประวัติสัญญาที่คืนห้องแล้ว</h2>
-    <p v-if="!closedRentals.length">ยังไม่มีประวัติคืนห้อง</p>
-    <ul v-else>
+    <p v-if="!closedRentals.length" class="empty-state">ยังไม่มีประวัติคืนห้อง</p>
+    <ul v-else class="history-list">
       <li v-for="rental in closedRentals" :key="rental.id">
         สัญญา #{{ rental.id }} · ห้อง {{ rental.roomNumber }} · {{ rental.tenantName }}
         · เริ่ม {{ rental.startDate }} · คืน {{ rental.returnDate }} · ประกัน {{ money(rental.securityDepositCents) }} · ขั้นต่ำ {{ rental.minimumMonths }} เดือน
       </li>
     </ul>
+    </section>
   </main>
 </template>
 
 <style scoped>
+
 .rental-page {
-  /* ถ้าจะขยายหน้า ให้เปลี่ยน max-width บรรทัดถัดไป */
-  max-width: 56rem;
-  margin-inline: auto;
-  padding: 2rem 1rem;
-  font-family: system-ui, sans-serif;
-}
-
-.security-payment { display: grid; gap: .35rem; margin-top: .5rem; }
-
-form {
+  max-width: 72rem;
   display: grid;
-  gap: 0.5rem;
-  max-width: 24rem;
+  gap: 1.25rem;
 }
 
-input,
-select,
-button {
-  /* ถ้าจะขยายช่องและปุ่ม ให้เพิ่ม padding */
-  padding: 0.5rem;
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: .85rem;
+  padding: 1.25rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .85rem;
+  align-items: start;
+}
+
+.field {
+  display: grid;
+  gap: .35rem;
+  font-size: .86rem;
+  font-weight: 500;
+   align-content: start;
+}
+
+.field input,
+.field select {
+  min-width: 0;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .55rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
 }
-
+.summary-box { 
+  display: grid;
+  gap: .45rem;
+  margin-top: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  background: var(--bg);
+  font-size: .9rem;
+ }
+.summary-box p { 
+  margin: 0; 
+}
+.confirm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 600;
+  cursor: pointer;
+  }
+.warn-text {
+  color: var(--danger-ink);
+  font-weight: 600;
+  }
+.alert-box.error {
+  margin: .85rem 0 0;
+  padding: .65rem .85rem;
+  border-radius: .55rem;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+  font-size: .88rem;
+  font-weight: 500;
+  }
+.actions {
+  margin-top: 1rem;
+  }
+.primary-btn {
+   min-height: 2.75rem;
+    padding: .55rem 1.25rem;
+     border: 0;
+      border-radius: .55rem;
+       background: var(--cta);
+        color: #ffffff; font: inherit;
+         font-weight: 600; cursor: pointer;
+         }
+.primary-btn:hover {
+   background: var(--cta-hover);
+   }
+.table-wrap {
+   overflow-x: auto;
+    border: 1px solid var(--border);
+     border-radius: .65rem;
+     }
 table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 0.5rem;
-  border-bottom: 1px solid #cbd5e1;
-  text-align: left;
-}
+   width: 100%;
+   border-collapse: collapse;
+    min-width: 40rem;
+   }
+thead {
+   background: var(--bg); 
+  }
+th, td {
+   padding: .75rem .85rem;
+    border-bottom: 1px solid var(--border);
+     text-align: left; font-size: .9rem;
+     }
+tbody tr:last-child td {
+   border-bottom: 0; 
+  }
+.secondary-btn {
+   min-height: 2.5rem;
+    padding: .45rem .9rem;
+     border: 1px solid var(--border);
+      border-radius: .55rem;
+       background: var(--surface);
+        color: var(--ink);
+         font: inherit; 
+         font-weight: 600;
+          cursor: pointer;
+         }
+.secondary-btn:hover {
+   background: var(--bg);
+   }
+.empty-state {
+   margin: 0;
+    padding: 1.25rem;
+     border-radius: .65rem;
+      background: var(--bg);
+       color: var(--muted);
+        text-align: center;
+       }
+.history-list {
+   margin: 0;
+    padding-left: 1.25rem;
+     display: grid;
+      gap: .45rem;
+       font-size: .9rem;
+        }
 </style>

@@ -103,15 +103,15 @@ function quickSwitch(role: DemoRole) {
   display: grid;
   place-items: center;
   padding: 2rem 1.25rem;
-  background: #f5f5f4;
+  background: var(--bg);
 }
 
 .auth-card {
   width: min(100%, 28rem);
   padding: 2.25rem 2rem;
   border-radius: 1rem;
-  border: 1px solid #e7e5e4;
-  background: #ffffff;
+  border: 1px solid var(--border);
+  background: var(--surface);
   box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
   display: grid;
   gap: 1.5rem;
@@ -126,7 +126,7 @@ function quickSwitch(role: DemoRole) {
   margin: 0;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #57534e;
+  color: var(--muted);
 }
 
 .auth-header h1 {
@@ -134,14 +134,14 @@ function quickSwitch(role: DemoRole) {
   font-size: 1.65rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #1c1917;
+  color: var(--ink);
   line-height: 1.25;
 }
 
 .subtitle {
   margin: 0;
   font-size: 0.9rem;
-  color: #57534e;
+  color: var(--muted);
   line-height: 1.5;
 }
 
@@ -153,26 +153,26 @@ function quickSwitch(role: DemoRole) {
   gap: 0.6rem;
   padding: 0.85rem 1rem;
   border-radius: 0.75rem;
-  background: #f5f5f4;
-  border: 1px solid #e7e5e4;
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
   font-size: 0.86rem;
-  color: #292524;
+  color: var(--ink);
 }
 
 .ghost-btn {
   min-height: 2.25rem;
   padding: 0.35rem 0.8rem;
-  border: 1px solid #d6d3d1;
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
-  background: #ffffff;
-  color: #1c1917;
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
 }
 
 .ghost-btn:hover {
-  background: #fafaf9;
+  background: var(--bg);
 }
 
 .auth-form {
@@ -185,35 +185,35 @@ function quickSwitch(role: DemoRole) {
   gap: 0.45rem;
   font-size: 0.9rem;
   font-weight: 500;
-  color: #1c1917;
+  color: var(--ink);
 }
 
 .field input {
   width: 100%;
   min-height: 2.9rem;
   padding: 0.7rem 0.9rem;
-  border: 1px solid #d6d3d1;
+  border: 1px solid var(--border);
   border-radius: 0.65rem;
-  background: #ffffff;
-  color: #1c1917;
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .field input::placeholder {
-  color: #78716c;
+  color: var(--muted);
 }
 
 .field input:focus {
-  border-color: #1c1917;
-  box-shadow: 0 0 0 3px rgba(28, 25, 23, 0.08);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(23, 23, 23, 0.08);
   outline: none;
 }
 
 .field-hint {
   font-size: 0.78rem;
   font-weight: 400;
-  color: #78716c;
+  color: var(--muted);
   line-height: 1.45;
 }
 
@@ -221,9 +221,9 @@ function quickSwitch(role: DemoRole) {
   margin: 0;
   padding: 0.75rem 0.95rem;
   border-radius: 0.65rem;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-bg);
+  color: var(--danger-ink);
   font-size: 0.86rem;
 }
 
@@ -233,8 +233,8 @@ function quickSwitch(role: DemoRole) {
   padding: 0.75rem 1rem;
   border: 0;
   border-radius: 0.65rem;
-  background: #18181b;
-  color: #ffffff;
+  background: var(--cta);
+  color: var(--surface);
   font: inherit;
   font-size: 0.95rem;
   font-weight: 600;
@@ -243,12 +243,12 @@ function quickSwitch(role: DemoRole) {
 }
 
 .dark-submit-btn:hover {
-  background: #27272a;
+  background: var(--cta-hover);
 }
 
 .demo-section {
   padding-top: 1.25rem;
-  border-top: 1px solid #e7e5e4;
+  border-top: 1px solid var(--border);
   display: grid;
   gap: 0.65rem;
 }
@@ -257,7 +257,7 @@ function quickSwitch(role: DemoRole) {
   margin: 0;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #78716c;
+  color: var(--muted);
 }
 
 .roles {
@@ -269,10 +269,10 @@ function quickSwitch(role: DemoRole) {
 .role-btn {
   min-height: 2.75rem;
   padding: 0.5rem 0.6rem;
-  border: 1px solid #e7e5e4;
+  border: 1px solid var(--border);
   border-radius: 0.6rem;
-  background: #fafaf9;
-  color: #292524;
+  background: var(--bg);
+  color: var(--ink);
   font: inherit;
   font-size: 0.86rem;
   font-weight: 500;
@@ -281,15 +281,15 @@ function quickSwitch(role: DemoRole) {
 }
 
 .role-btn:hover {
-  background: #f5f5f4;
-  border-color: #a8a29e;
+  background: var(--primary-soft);
+  border-color: var(--muted);
 }
 
 .legal-note {
   margin: 0;
   padding-top: 0.25rem;
   font-size: 0.78rem;
-  color: #78716c;
+  color: var(--muted);
   text-align: center;
   line-height: 1.5;
 }

@@ -12,7 +12,6 @@ const {
 
 <template>
   <main class="checkout-page">
-    <NuxtLink to="/">กลับหน้าแรก</NuxtLink>
     <h1>คืนห้อง</h1>
     <form v-if="activeRentals.length" class="panel" @submit.prevent="checkQuote">
       <h2>ข้อมูลคืนห้อง</h2>
@@ -118,7 +117,7 @@ const {
 </template>
 
 <style scoped>
-.checkout-page { max-width: 64rem; margin-inline: auto; padding: 2rem 1rem; font-family: system-ui, sans-serif; color: #0f172a; }
+.checkout-page { max-width: 64rem; margin-inline: auto; padding: 2rem 1rem; color: #0f172a; }
 .panel, .quote, article { margin-block: 1rem; padding: 1rem; border: 1px solid #cbd5e1; border-radius: .75rem; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; }
 label { display: grid; gap: .35rem; margin-block: .5rem; }

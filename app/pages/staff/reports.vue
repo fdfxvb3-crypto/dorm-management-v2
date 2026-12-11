@@ -237,7 +237,7 @@ function resetPeriod() {
 </template>
 
 <style scoped>
-.reports-page { max-width: 64rem; margin-inline: auto; padding: 2rem 1rem; font-family: system-ui, sans-serif; color: #0f172a; }
+.reports-page { max-width: 64rem; margin-inline: auto; padding: 2rem 1rem; color: #0f172a; }
 h1 { line-height: 1.65; }
 .tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
 .tabs button.active { background: #0f172a; color: #fff; border-color: #0f172a; }

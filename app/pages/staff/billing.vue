@@ -154,7 +154,7 @@ onUnmounted(() => { if (clock) clearInterval(clock) }) // ออกจากห�
 
 <style scoped>
 /* จุดแก้ความกว้างหน้า: max-width; ระยะรอบหน้า: padding; scoped จำกัด selector ไว้เฉพาะหน้านี้ */
-.billing-page { max-width: 64rem; margin-inline: auto; padding: 2rem 1rem; font-family: system-ui, sans-serif; color: #0f172a; }
+.billing-page { max-width: 64rem; margin-inline: auto; padding: 2rem 1rem; color: #0f172a; }
 form, article { border: 1px solid #cbd5e1; border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
 /* grid ปรับจำนวนคอลัมน์ตามพื้นที่; 13rem คือความกว้างที่ต้องการต่อช่อง gap คือระยะห่าง */
 fieldset { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; margin-block: 1rem; border: 1px solid #cbd5e1; }

@@ -124,7 +124,7 @@ function submitReset(id: number) {
 </template>
 
 <style scoped>
-.users-page { max-width: 52rem; margin-inline: auto; padding: 2rem 1rem; font-family: system-ui, sans-serif; color: #0f172a; }
+.users-page { max-width: 52rem; margin-inline: auto; padding: 2rem 1rem; color: #0f172a; }
 .panel { border: 1px solid #cbd5e1; border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
 label { display: grid; gap: .4rem; margin-block: .5rem; }
 input, select, button { padding: .6rem; font: inherit; border: 1px solid #64748b; border-radius: .35rem; box-sizing: border-box; }

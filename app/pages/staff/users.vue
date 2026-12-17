@@ -65,7 +65,6 @@ function submitReset(id: number) {
 
 <template>
   <main class="users-page">
-    <NuxtLink to="/">กลับหน้าแรก</NuxtLink>
     <h1>จัดการบัญชีผู้ใช้</h1>
 
     <p v-if="!currentUser || currentUser.role === 'TENANT'" role="alert">

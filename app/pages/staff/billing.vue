@@ -62,11 +62,16 @@ onUnmounted(() => { if (clock) clearInterval(clock) }) // ออกจากห�
     <BillingDocument v-if="document" :document="document" @close="document = null" />
     <!-- เวลาพิมพ์ซ่อนส่วนทำงาน เหลือเฉพาะเอกสารที่เลือก; การปิด preview ไม่แก้ไขบิล -->
     <div class="screen-content" :class="{ 'document-open': document }">
-    <NuxtLink to="/">กลับหน้าแรก</NuxtLink>
-    <h1>ออกบิลและรับชำระ</h1>
-    <p>ข้อมูลตัวอย่าง รีเฟรชแล้วเริ่มใหม่ วันนี้ตามไทย {{ today }}</p>
-    <p>ค่าเช่าตามสัญญา (เข้า/ออกกลางเดือนคิดตามผลต่างวัน) น้ำและไฟคิดจากส่วนต่างมิเตอร์ × ราคาต่อหน่วย ค่าปรับสูงสุด 30 วัน</p>
+      <header class="page-header">
+        <div>
+          <h1>ออกบิลและรับชำระ</h1>
+          <p class="subtitle">วันนี้ตามไทย {{ today }} · ค่าเช่า Pro-rate ตามวันจริง · ค่าปรับสูงสุด 30 วัน</p>
+        </div>
+        <p class="count-pill">บิลทั้งหมด {{ invoices.length }} ใบ</p>
+      </header>
     <!-- submit.prevent กันโหลดหน้าใหม่แล้วเรียก issueInvoice; ถ้ากดแล้วเงียบ ให้ตรวจ required/min/step ก่อน -->
+    <section class="panel" aria-labelledby="billing-form-title">
+      <h2 id="billing-form-title">ออกบิลรายเดือน</h2>
     <form @submit.prevent="issueInvoice">
       <!-- ค่าที่กรอกในหน้านี้ใช้กับบิลใหม่; useDemoBilling จะคัดลอกอัตราไปเก็บในบิลตอนออกบิล -->
       <fieldset>
@@ -89,7 +94,9 @@ onUnmounted(() => { if (clock) clearInterval(clock) }) // ออกจากห�
         <label>มิเตอร์ไฟก่อน<input v-model="form.electricityBefore" type="number" min="0" step="0.01" required></label>
         <label>มิเตอร์ไฟหลัง<input v-model="form.electricityAfter" type="number" min="0" step="0.01" required></label>
       </fieldset>
-      <p v-if="!activeRentals.length">ยังไม่มีสัญญาปัจจุบัน <NuxtLink to="/staff/rentals">ไปสร้างสัญญา</NuxtLink></p>
+      <p v-if="!activeRentals.length" class="alert-box warn">
+        ยังไม่มีสัญญาปัจจุบัน <NuxtLink to="/staff/rentals">ไปสร้างสัญญา</NuxtLink>
+      </p>
       <!-- v-if แสดงยอดเมื่อ draft ผ่านทั้งหมด; ถ้าเพิ่มรายการเงิน ต้องเพิ่มทั้งสูตร ข้อมูลบิล และจุดแสดงนี้ -->
       <section v-if="preview.data" aria-label="ตรวจยอดก่อนออกบิล">
         <h2>ตรวจยอดก่อนออกบิล</h2>
@@ -97,16 +104,25 @@ onUnmounted(() => { if (clock) clearInterval(clock) }) // ออกจากห�
         <p>ค่าเช่า {{ money(preview.data.rentCents) }}<span v-if="preview.data.rentDays && preview.data.rentDaysInMonth && preview.data.rentDays < preview.data.rentDaysInMonth"> ({{ preview.data.rentDays }}/{{ preview.data.rentDaysInMonth }} วัน)</span> · น้ำ {{ money(preview.data.water.amountCents) }} · ไฟ {{ money(preview.data.electricity.amountCents) }}</p>
         <strong>รวมก่อนค่าปรับ {{ money(preview.data.baseCents) }}</strong>
       </section>
-      <p v-else-if="form.rentalId" role="status">{{ preview.error }}</p>
-      <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
-      <p v-if="successMessage" role="status">{{ successMessage }}</p>
+      <p v-else-if="form.rentalId" role="status" class="alert-box warn">{{ preview.error }}</p>
+      <p v-if="errorMessage" role="alert" class="alert-box error">{{ errorMessage }}</p>
+      <p v-if="successMessage" role="status" class="alert-box ok">{{ successMessage }}</p>
       <!-- :disabled เป็นตัวช่วยผู้ใช้ ส่วน validation จริงของต้นแบบอยู่ใน draft ซึ่ง issueInvoice เรียกซ้ำ -->
-      <button type="submit" :disabled="!preview.data">ออกบิลตัวอย่าง</button>
+      <div class="actions">
+        <button type="submit" class="primary-btn" :disabled="!preview.data">ออกบิลตัวอย่าง</button>
+      </div>
     </form>
+    </section>
 
-    <h2>รายการบิล</h2>
-    <p v-if="!invoices.length">ยังไม่มีบิล เลือกสัญญาและกรอกมิเตอร์เพื่อออกบิลแรก</p>
-    <div class="invoice-list">
+        <section class="table-panel" aria-labelledby="billing-list-title">
+      <div class="table-toolbar">
+        <div class="toolbar-title">
+          <h2 id="billing-list-title">รายการบิล</h2>
+          <span class="toolbar-count">{{ invoices.length }}</span>
+        </div>
+      </div>
+      <p v-if="!invoices.length" class="empty-table">ยังไม่มีบิล เลือกสัญญาและกรอกมิเตอร์เพื่อออกบิลแรก</p>
+    <div v-else class="invoice-list">
       <!-- v-for สร้างการ์ดจากบิลทั้งหมด ใช้ ID บิลเป็น key เพื่อไม่สลับรายการของคนละสัญญา -->
       <article v-for="invoice in invoices" :key="invoice.id" :aria-label="`บิล #${invoice.id}`">
         <h3>บิล #{{ invoice.id }} · {{ invoice.kind === 'CHECKOUT_FINAL' ? 'ยอดคืนห้อง' : 'รอบ' }} · ห้อง {{ invoice.roomNumber }} · {{ invoice.period }}</h3>
@@ -119,7 +135,15 @@ onUnmounted(() => { if (clock) clearInterval(clock) }) // ออกจากห�
         <p v-if="invoice.otherCents > 0">ค่าใช้จ่ายอื่น {{ money(invoice.otherCents) }}</p>
         <p>ค่าปรับ {{ money(fee(invoice)) }} · <strong>รวม {{ money(total(invoice)) }}</strong></p>
         <!-- สถานะบิลคืนห้องแยกยอดที่ใช้ประกันออกจากยอดที่รอรับชำระในหน้านี้ -->
-        <p>สถานะ: {{ invoice.voided ? 'ยกเลิกแล้ว (ออกฉบับแทนได้)' : invoice.payment ? 'รับชำระแล้ว' : invoice.checkoutSettlement?.remainingCents === 0 ? 'ปิดยอดด้วยเงินประกัน' : invoice.checkoutSettlement ? 'รอชำระที่หน้าออกบิล' : invoice.proof ? 'รอตรวจหลักฐานโอน' : 'ยังไม่ชำระ' }}</p>
+                <p>
+          สถานะ:
+          <span
+            class="status-pill"
+            :data-tone="invoice.voided ? 'muted' : (invoice.payment || invoice.checkoutSettlement?.remainingCents === 0) ? 'active' : (invoice.proof || invoice.checkoutSettlement) ? 'warn' : 'overdue'"
+          >
+            {{ invoice.voided ? 'ยกเลิกแล้ว (ออกฉบับแทนได้)' : invoice.payment ? 'รับชำระแล้ว' : invoice.checkoutSettlement?.remainingCents === 0 ? 'ปิดยอดด้วยเงินประกัน' : invoice.checkoutSettlement ? 'รอชำระที่หน้าออกบิล' : invoice.proof ? 'รอตรวจหลักฐานโอน' : 'ยังไม่ชำระ' }}
+          </span>
+        </p>
         <p v-if="invoice.voided">เหตุผลยกเลิก: {{ invoice.voided.reason }} · {{ invoice.voided.voidedAt }}</p>
         <p v-if="invoice.checkoutSettlement">ยอดก่อนหัก {{ money(invoice.checkoutSettlement.settledCents) }} · ใช้ประกัน {{ money(invoice.checkoutSettlement.depositAppliedCents) }} · รับแล้ว {{ money(invoice.checkoutSettlement.cashCollectedCents) }} · คงค้าง {{ money(invoice.checkoutSettlement.remainingCents) }} · {{ invoice.checkoutSettlement.evidenceRef }}</p>
         <p v-if="invoice.proof">อ้างอิงหลักฐานตัวอย่าง: {{ invoice.proof.reference }}</p>
@@ -128,22 +152,27 @@ onUnmounted(() => { if (clock) clearInterval(clock) }) // ออกจากห�
           <img class="slip-image" :src="invoice.proof.image.dataUrl" :alt="`รูปสลิปบิล #${invoice.id}`">
         </details>
         <p v-if="invoice.payment">รับ {{ invoice.payment.method === 'CASH' ? 'เงินสด' : 'เงินโอน' }} · {{ invoice.payment.paidAt }}</p>
-        <template v-else-if="!invoice.voided">
-          <button v-if="!invoice.checkoutSettlement || invoice.checkoutSettlement.remainingCents > 0" type="button" @click="selectPayment(invoice)">รับชำระบิล #{{ invoice.id }}</button>
-          <button v-if="!invoice.checkoutSettlement" type="button" @click="startVoid(invoice)">ยกเลิกบิล #{{ invoice.id }}</button>
-        </template>
-        <form v-if="voidTargetId === invoice.id" @submit.prevent="confirmVoid(invoice.id)">
+                <div class="card-actions">
+          <template v-if="!invoice.payment && !invoice.voided">
+            <button v-if="!invoice.checkoutSettlement || invoice.checkoutSettlement.remainingCents > 0" type="button" class="row-btn" @click="selectPayment(invoice)">รับชำระบิล #{{ invoice.id }}</button>
+            <button v-if="!invoice.checkoutSettlement" type="button" class="row-btn" @click="startVoid(invoice)">ยกเลิกบิล #{{ invoice.id }}</button>
+          </template>
+          <button v-if="!invoice.voided" type="button" class="row-btn" @click="openDocument(invoice, 'INVOICE')">ดูใบแจ้งหนี้ #{{ invoice.id }}</button>
+          <button v-if="invoice.payment" type="button" class="row-btn" @click="openDocument(invoice, 'RECEIPT')">ดูใบเสร็จ #{{ invoice.id }}</button>
+        </div>
+        <form v-if="voidTargetId === invoice.id" class="cancel-box" @submit.prevent="confirmVoid(invoice.id)">
           <label>เหตุผลยกเลิกบิล #{{ invoice.id }}
             <input v-model="voidReason" type="text" minlength="3" maxlength="300" required placeholder="เช่น กรอกเลขมิเตอร์ผิด">
           </label>
-          <button type="submit">ยืนยันยกเลิกบิล</button>
-          <button type="button" @click="voidTargetId = null">ปิด</button>
+          <div class="cancel-actions">
+            <button type="submit" class="danger-btn">ยืนยันยกเลิกบิล</button>
+            <button type="button" class="secondary-btn" @click="voidTargetId = null">ปิด</button>
+          </div>
         </form>
-        <button v-if="!invoice.voided" type="button" @click="openDocument(invoice, 'INVOICE')">ดูใบแจ้งหนี้ #{{ invoice.id }}</button>
-        <button v-if="invoice.payment" type="button" @click="openDocument(invoice, 'RECEIPT')">ดูใบเสร็จ #{{ invoice.id }}</button>
       </article>
     </div>
-    <p v-if="paymentSuccess" role="status">{{ paymentSuccess }}</p>
+    </section>
+        <p v-if="paymentSuccess" role="status" class="alert-box ok">{{ paymentSuccess }}</p>
     <!-- ส่งฟังก์ชันบันทึกให้ลูก; paid/close/refresh คือเหตุการณ์ที่ลูกส่งกลับมาให้หน้าแม่จัดการ -->
     <BillingPaymentForm v-if="selectedInvoice && !selectedInvoice.payment" :key="selectedInvoice.id"
       :invoice="selectedInvoice" :total-cents="total(selectedInvoice)" :submit-proof="submitProof" :receive-payment="receivePayment"
@@ -154,22 +183,73 @@ onUnmounted(() => { if (clock) clearInterval(clock) }) // ออกจากห�
 
 <style scoped>
 /* จุดแก้ความกว้างหน้า: max-width; ระยะรอบหน้า: padding; scoped จำกัด selector ไว้เฉพาะหน้านี้ */
-.billing-page { max-width: 64rem; margin-inline: auto; padding: 2rem 1rem; color: #0f172a; }
-form, article { border: 1px solid #cbd5e1; border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
-/* grid ปรับจำนวนคอลัมน์ตามพื้นที่; 13rem คือความกว้างที่ต้องการต่อช่อง gap คือระยะห่าง */
-fieldset { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; margin-block: 1rem; border: 1px solid #cbd5e1; }
-label { min-width: 0; display: grid; gap: .4rem; }
-/* border-box รวม padding/border ไว้ใน width ป้องกันช่องกรอกล้นคอลัมน์ */
-input, select { width: 100%; box-sizing: border-box; }
-input, select, button { min-width: 0; padding: .6rem; font: inherit; border: 1px solid #64748b; border-radius: .35rem; }
+.billing-page { max-width: 72rem; color: var(--ink); }
+.screen-content { display: grid; gap: 1.25rem; }
+.page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.page-header h1 { margin: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+.subtitle { margin: .2rem 0 0; font-size: .88rem; color: var(--muted); }
+.count-pill { margin: 0; padding: .35rem .8rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: .84rem; font-weight: 600; color: #525252; font-variant-numeric: tabular-nums; }
+article {
+   background: var(--surface);
+    border: 1px solid var(--border); 
+    border-radius: .85rem;
+     padding: 1.25rem;
+      margin-block: 1rem;
+     }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 1.25rem; display: grid; gap: 1rem; }
+.panel h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+
+.alert-box { margin: .85rem 0 0; padding: .7rem .9rem; border-radius: .6rem; font-size: .86rem; font-weight: 500; }
+.alert-box.error { background: var(--danger-bg); color: var(--danger-ink); }
+.alert-box.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.alert-box.ok { background: var(--ok-bg); color: var(--ok-ink); }
+fieldset {
+   min-width: 0;
+    display: grid;
+     grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+      gap: .85rem;
+       margin-block: 1rem; padding: 1rem;
+        border: 1px solid var(--border);
+         border-radius: .65rem;
+         }
+legend { padding-inline: .4rem; font-weight: 600; font-size: .92rem; }
+label { min-width: 0; display: grid; gap: .35rem; font-size: .86rem; font-weight: 500; align-content: start; }
+input, select { width: 100%; box-sizing: border-box; min-height: 2.75rem; background: var(--surface); color: var(--ink); }
+input, select, button { min-width: 0; padding: .55rem .75rem; font: inherit; border: 1px solid var(--border); border-radius: .55rem; }
 button { cursor: pointer; margin: .25rem; transition: background-color 150ms; }
 button:active { transform: scale(.98); }
-button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; } /* กรอบโฟกัสสำหรับผู้ใช้คีย์บอร์ด */
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .55; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.primary-btn { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; margin: 0; padding: .5rem 1.05rem; border: 0; border-radius: .6rem; background: var(--cta); color: #ffffff; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+.primary-btn:hover:not(:disabled) { background: var(--cta-hover); }
+.primary-btn:disabled { opacity: .45; cursor: not-allowed; }
+.table-panel { overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; }
+.table-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+.toolbar-title { display: flex; align-items: center; gap: .5rem; }
+.toolbar-title h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.toolbar-count { padding: .1rem .55rem; border-radius: 999px; background: var(--divider); color: #525252; font-size: .78rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.empty-table { margin: 0; padding: 1.75rem 1.25rem; text-align: center; color: var(--muted); font-size: .9rem; }
 article { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; } /* ตัดข้อความยาวและให้ตัวเลขมีความกว้างสม่ำเสมอ */
-.invoice-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); gap: 1rem; }
-[role="alert"] { color: #b91c1c; }
+.invoice-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); gap: 1rem; padding: 1.25rem; }
 .slip-image { display: block; max-width: 100%; max-height: 24rem; object-fit: contain; }
+.status-pill { display: inline-block; padding: .16rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+.status-pill[data-tone='active'] { background: var(--ok-bg); color: var(--ok-ink); }
+.status-pill[data-tone='warn'] { background: var(--warn-bg); color: var(--warn-ink); }
+.status-pill[data-tone='overdue'] { background: var(--danger-bg); color: var(--danger-ink); }
+.status-pill[data-tone='muted'] { background: var(--divider); color: #525252; }
+.card-actions,
+.cancel-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.row-btn,
+.secondary-btn,
+.danger-btn { display: inline-flex; align-items: center; min-height: 2.35rem; margin: 0; padding: .35rem .8rem; border-radius: .6rem; font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
+.row-btn,
+.secondary-btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.row-btn:hover,
+.secondary-btn:hover { background: var(--bg); border-color: var(--ink); }
+.danger-btn { border: 0; background: var(--danger-ink); color: #ffffff; }
+.danger-btn:hover { opacity: .9; }
+.cancel-box { margin-top: .75rem; padding: .9rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--bg); display: grid; gap: .65rem; }
 @media print {
   .screen-content.document-open { display: none; }
   .billing-page { max-width: none; margin: 0; padding: 0; }

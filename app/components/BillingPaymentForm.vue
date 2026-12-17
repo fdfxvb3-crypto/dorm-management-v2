@@ -56,43 +56,60 @@ function confirmPayment() {
 </script>
 
 <template>
-  <form @submit.prevent="confirmPayment">
+  <form class="panel" @submit.prevent="confirmPayment">
     <h2>รับชำระบิล #{{ invoice.id }}</h2>
-    <p>ยอดเต็มล่าสุด {{ money(totalCents) }} ไม่รับชำระบางส่วน</p>
-    <label>วิธีชำระ<select v-model="payment.method"><option value="CASH">เงินสด</option><option value="TRANSFER">โอนและตรวจหลักฐาน</option></select></label>
-    <label>ยอดรับชำระ (บาท)<input v-model="payment.amount" type="number" min="0.01" step="0.01" required></label>
+    <p class="hint">ยอดเต็มล่าสุด {{ money(totalCents) }} ไม่รับชำระบางส่วน</p>
+    <div class="fields">
+      <label>วิธีชำระ<select v-model="payment.method"><option value="CASH">เงินสด</option><option value="TRANSFER">โอนและตรวจหลักฐาน</option></select></label>
+      <label>ยอดรับชำระ (บาท)<input v-model="payment.amount" type="number" min="0.01" step="0.01" required></label>
+    </div>
     <template v-if="payment.method === 'TRANSFER'">
-      <p>แนบรูปสลิปตัวอย่าง PNG/JPEG/WebP ไม่เกิน 2 MiB รูปยังไม่ถูกส่งไป server และจะหายเมื่อรีเฟรช</p>
+      <p class="hint">แนบรูปสลิปตัวอย่าง PNG/JPEG/WebP ไม่เกิน 2 MiB รูปยังไม่ถูกส่งไป server และจะหายเมื่อรีเฟรช</p>
       <template v-if="!invoice.proof">
         <label>เลขอ้างอิงหลักฐาน<input v-model="payment.reference" minlength="3" maxlength="200"></label>
         <!-- accept เป็นตัวช่วยเลือกไฟล์ ส่วนการตรวจจริงอยู่ใน readDemoSlip และ submitProof -->
         <label>รูปสลิป<input type="file" accept="image/png,image/jpeg,image/webp" @change="selectSlip"></label>
         <p v-if="reading" role="status">กำลังอ่านรูปสลิป…</p>
         <figure v-if="slip"><img :src="slip.dataUrl" alt="รูปสลิปที่เลือกก่อนส่ง"><figcaption>{{ slip.name }}</figcaption></figure>
-        <button type="button" :disabled="reading || !slip" @click="saveProof">ส่งรูปสลิปเพื่อรอตรวจ</button>
+        <button type="button" class="row-btn" :disabled="reading || !slip" @click="saveProof">ส่งรูปสลิปเพื่อรอตรวจ</button>
       </template>
       <figure v-else>
         <img v-if="invoice.proof.image" :src="invoice.proof.image.dataUrl" alt="สลิปที่รอตรวจเงินเข้า">
         <figcaption>หลักฐานรอตรวจ: {{ invoice.proof.reference }} ตรวจเงินเข้าก่อนยืนยัน</figcaption>
       </figure>
     </template>
-    <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
-    <p v-if="successMessage" role="status">{{ successMessage }}</p>
-    <button type="submit" :disabled="reading || (payment.method === 'TRANSFER' && !invoice.proof)">{{ payment.method === 'TRANSFER' ? 'ยืนยันตรวจเงินเข้าและรับเต็มยอดตัวอย่าง' : 'ยืนยันรับเงินสดเต็มยอดตัวอย่าง' }}</button>
-    <!-- ปิดฟอร์มอย่างเดียว ไม่ลบหลักฐานที่ส่งแล้ว; key ของ component ทำให้เปิดบิลใหม่ได้ฟอร์มใหม่ -->
-    <button type="button" @click="emit('close')">ยกเลิก</button>
+        <p v-if="errorMessage" role="alert" class="alert-box error">{{ errorMessage }}</p>
+    <p v-if="successMessage" role="status" class="alert-box ok">{{ successMessage }}</p>
+    <div class="actions">
+      <button type="submit" class="primary-btn" :disabled="reading || (payment.method === 'TRANSFER' && !invoice.proof)">{{ payment.method === 'TRANSFER' ? 'ยืนยันตรวจเงินเข้าและรับเต็มยอดตัวอย่าง' : 'ยืนยันรับเงินสดเต็มยอดตัวอย่าง' }}</button>
+      <!-- ปิดฟอร์มอย่างเดียว ไม่ลบหลักฐานที่ส่งแล้ว; key ของ component ทำให้เปิดบิลใหม่ได้ฟอร์มใหม่ -->
+      <button type="button" class="secondary-btn" @click="emit('close')">ยกเลิก</button>
+    </div>
   </form>
 </template>
 
 <style scoped>
-form { border: 1px solid #cbd5e1; border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
-label { display: grid; gap: .4rem; margin-block: .75rem; }
-input, select, button { padding: .6rem; font: inherit; border: 1px solid #64748b; border-radius: .35rem; }
-input, select { width: 100%; min-width: 0; box-sizing: border-box; }
-button { cursor: pointer; margin: .25rem; }
-button:disabled { opacity: .55; cursor: not-allowed; }
-button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-figure { margin: 1rem 0; overflow-wrap: anywhere; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 1.25rem; display: grid; gap: .85rem; }
+.panel h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.hint { margin: 0; font-size: .86rem; color: var(--muted); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .85rem; }
+label { min-width: 0; display: grid; gap: .35rem; font-size: .86rem; font-weight: 500; color: var(--ink); }
+input, select { width: 100%; min-width: 0; box-sizing: border-box; min-height: 2.75rem; padding: .55rem .75rem; font: inherit; border: 1px solid var(--border); border-radius: .55rem; background: var(--surface); color: var(--ink); }
+.alert-box { margin: 0; padding: .7rem .9rem; border-radius: .6rem; font-size: .86rem; font-weight: 500; }
+.alert-box.error { background: var(--danger-bg); color: var(--danger-ink); }
+.alert-box.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .25rem; }
+.primary-btn,
+.secondary-btn,
+.row-btn { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .45rem 1rem; border-radius: .6rem; font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; }
+.primary-btn { border: 0; background: var(--cta); color: #ffffff; }
+.primary-btn:hover:not(:disabled) { background: var(--cta-hover); }
+.secondary-btn,
+.row-btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.secondary-btn:hover:not(:disabled),
+.row-btn:hover:not(:disabled) { background: var(--bg); border-color: var(--ink); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+figure { margin: 0; overflow-wrap: anywhere; }
 img { display: block; max-width: 100%; max-height: 24rem; object-fit: contain; }
-[role="alert"] { color: #b91c1c; }
 </style>

@@ -135,7 +135,6 @@ function resetPeriod() {
 
 <template>
   <main class="reports-page">
-    <NuxtLink to="/">กลับหน้าแรก</NuxtLink>
     <h1>รายงานหอพัก</h1>
     <p>ข้อมูลตัวอย่าง รีเฟรชแล้วเริ่มใหม่</p>
 

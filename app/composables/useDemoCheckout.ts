@@ -203,12 +203,15 @@ export function useDemoCheckout() {
     if (finalBillCents > 0) {
       // บิลคืนห้อง (CHECKOUT_FINAL) ครบกำหนดวันคืนห้องเลยตามข้อตกลง D04/D17
       const dueDate = form.value.returnDate
-      let dailyFeeCents: number
-      try {
-        dailyFeeCents = scaledValue(settings.value.dailyFee, 'ค่าปรับต่อวัน')
-      } catch (error) {
-        errorMessage.value = (error as Error).message
-        return
+            let dailyFeeCents = lastInvoice.value?.dailyFeeCents ?? 0
+      const rawDailyFee = String(settings.value.dailyFee ?? '').trim()
+      if (rawDailyFee !== '') {
+        try {
+          dailyFeeCents = scaledValue(rawDailyFee, 'ค่าปรับต่อวัน')
+        } catch (error) {
+          errorMessage.value = (error as Error).message
+          return
+        }
       }
       const water = utilityCharge('0', String(data.water.units), String(data.water.rateCents / 100), 'น้ำ')
       const electricity = utilityCharge('0', String(data.electricity.units), String(data.electricity.rateCents / 100), 'ไฟ')

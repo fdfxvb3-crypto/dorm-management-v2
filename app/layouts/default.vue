@@ -103,45 +103,166 @@ const menuGroups = computed(() => {
 <style scoped>
 .app-shell {
   display: grid;
-  grid-template-columns: 15.5rem 1fr;
+  grid-template-columns: 16rem 1fr;
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
 }
 .sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  padding: 1.5rem 1rem;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
+  padding: 1.35rem 1rem;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-ink);
+  border-right: 1px solid var(--sidebar-border);
 }
-.brand-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-inline: .5rem; }
-.brand-title { margin: 0; font-weight: 700; font-size: 1rem; letter-spacing: -.01em; line-height: 1.35; }
-.menu-toggle { display: none; align-items: center; gap: .4rem; min-height: 2.75rem; padding: .45rem .85rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.sidebar a:focus-visible,
+.sidebar button:focus-visible {
+  outline-color: var(--sidebar-ink);
+}
+.brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 0 .5rem 1rem;
+  border-bottom: 1px solid var(--sidebar-border);
+}
+.brand-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: -.01em;
+  line-height: 1.35;
+  color: var(--sidebar-ink);
+}
+.menu-toggle {
+  display: none;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  padding: .45rem .85rem;
+  border: 1px solid var(--sidebar-border);
+  border-radius: .55rem;
+  background: var(--sidebar-surface);
+  color: var(--sidebar-ink);
+  font: inherit;
+  cursor: pointer;
+}
 .sidebar-body { display: flex; flex-direction: column; flex: 1; gap: 1.25rem; }
-.sidebar-nav { display: grid; gap: 1rem; }
-.nav-group-title { margin: 0 0 .4rem; padding-inline: .75rem; font-size: .88rem; font-weight: 700; color: var(--ink); }
+.sidebar-nav { display: grid; gap: 1.1rem; }
+.nav-group-title {
+  margin: 0 0 .4rem;
+  padding-inline: .75rem;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--sidebar-muted);
+}
 .nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
-.nav-link { display: flex; align-items: center; gap: .65rem; padding: .55rem .75rem; border-radius: .55rem; color: #525252; text-decoration: none; font-size: .9rem; transition: background-color .15s ease, color .15s ease; }
-.nav-icon { font-size: 1rem; width: 1.15rem; flex-shrink: 0; }
-.nav-link:hover { background: var(--divider); color: var(--ink); }
-.nav-link.router-link-exact-active { background: var(--primary); color: #ffffff; font-weight: 600; }
-.sidebar-footer { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border); display: grid; gap: .6rem; }
-.user-chip { display: flex; align-items: center; gap: .65rem; padding: .55rem .6rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--bg); }
-.avatar { width: 2rem; height: 2rem; border-radius: 999px; background: var(--border); color: var(--ink); display: grid; place-items: center; font-size: .75rem; font-weight: 700; flex-shrink: 0; }
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-height: 2.6rem;
+  padding: .55rem .8rem;
+  border-radius: .6rem;
+  color: var(--sidebar-link);
+  text-decoration: none;
+  font-size: .9rem;
+  transition: background-color .15s ease, color .15s ease;
+}
+.nav-icon { font-size: 1rem; width: 1.15rem; flex-shrink: 0; opacity: .85; }
+.nav-link:hover { background: var(--sidebar-surface); color: var(--sidebar-ink); }
+.nav-link.router-link-exact-active {
+  background: var(--sidebar-active-bg);
+  color: var(--sidebar-active-ink);
+  font-weight: 600;
+}
+.nav-link.router-link-exact-active .nav-icon { opacity: 1; }
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sidebar-border);
+  display: grid;
+  gap: .6rem;
+}
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .6rem .7rem;
+  border: 1px solid var(--sidebar-border);
+  border-radius: .75rem;
+  background: var(--sidebar-surface);
+}
+.avatar {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--sidebar-active-ink);
+  display: grid;
+  place-items: center;
+  font-size: .76rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
 .user-meta { min-width: 0; }
-.user-name { margin: 0; font-size: .85rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user-role { margin: 0; font-size: .76rem; color: var(--muted); }
-.switch-link { display: inline-flex; align-items: center; gap: .45rem; padding-inline: .25rem; font-size: .82rem; color: var(--muted); text-decoration: none; }
-.switch-link:hover { color: var(--ink); text-decoration: underline; }
+.user-name {
+  margin: 0;
+  font-size: .86rem;
+  font-weight: 600;
+  color: var(--sidebar-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-role { margin: 0; font-size: .76rem; color: var(--sidebar-muted); }
+.switch-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.5rem;
+  padding: .4rem .75rem;
+  border-radius: .55rem;
+  font-size: .84rem;
+  color: var(--sidebar-muted);
+  text-decoration: none;
+  transition: background-color .15s ease, color .15s ease;
+}
+.switch-link:hover { background: var(--sidebar-surface); color: var(--sidebar-ink); }
 .main-content { min-width: 0; padding: 1.75rem 2rem; }
+.main-content > :deep(*) { width: 100%; margin-inline: auto; }
 
 @media (max-width: 820px) {
   .app-shell { grid-template-columns: 1fr; }
-  .sidebar { border-right: 0; border-bottom: 1px solid var(--border); padding: 1rem; gap: .75rem; }
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: auto;
+    max-height: 100vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--sidebar-border);
+    padding: .85rem 1rem;
+    gap: .75rem;
+  }
+  .brand-row { padding: 0; border-bottom: 0; }
   .menu-toggle { display: inline-flex; }
+  .sidebar-body { padding-top: .75rem; border-top: 1px solid var(--sidebar-border); }
   .sidebar-body[data-open='false'] { display: none; }
   .main-content { padding: 1.25rem 1rem; }
+}
+
+@media print {
+  .app-shell { display: block; background: #ffffff; }
+  .sidebar { display: none; }
+  .main-content { padding: 0; }
 }
 </style>

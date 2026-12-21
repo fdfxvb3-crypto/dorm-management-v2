@@ -135,8 +135,15 @@ function resetPeriod() {
 
 <template>
   <main class="reports-page">
-    <h1>รายงานหอพัก</h1>
-    <p>ข้อมูลตัวอย่าง รีเฟรชแล้วเริ่มใหม่</p>
+        <header class="page-header">
+      <div>
+        <h1>รายงานหอพัก</h1>
+        <p class="subtitle">สรุปรายรับ–รายจ่าย ยอดค้างชำระ สถานะห้อง และความเคลื่อนไหว</p>
+      </div>
+      <div class="header-pills">
+        <p class="count-pill">ข้อมูล ณ {{ reportDay }}</p>
+      </div>
+    </header>
 
     <!-- ปุ่มสลับดูรายงานทีละหมวด (วนลูปจาก reportTabs) -->
     <nav class="tabs" aria-label="เลือกหมวดรายงาน">
@@ -144,108 +151,266 @@ function resetPeriod() {
         v-for="tab in reportTabs"
         :key="tab.id"
         type="button"
+        class="tab-btn"
         :class="{ active: activeTab === tab.id }"
+        :aria-pressed="activeTab === tab.id"
         @click="activeTab = tab.id"
       >
         {{ tab.label }}
       </button>
     </nav>
-
     <!-- หมวดที่ 1: รายรับ–รายจ่าย -->
-    <section v-if="activeTab === 'FINANCE'" aria-label="รายงานรายรับและรายจ่าย">
-      <div class="filters">
-        <label>วันเริ่มต้น<input v-model="period.startDate" type="date"></label>
-        <label>วันสิ้นสุด<input v-model="period.endDate" type="date"></label>
-        <button type="button" @click="resetPeriod">เดือนปัจจุบัน</button>
-      </div>
-      <p v-if="report.error" role="alert">{{ report.error }}</p>
-      <template v-if="report.data">
-        <div class="summary">
-          <article><h2>รับชำระแล้ว</h2><strong>{{ money(report.data.incomeCents) }}</strong></article>
-          <article><h2>รายจ่ายที่อนุมัติ</h2><strong>{{ money(report.data.expenseCents) }}</strong></article>
-          <article><h2>ผลต่าง</h2><strong>{{ money(report.data.differenceCents) }}</strong></article>
+        <section v-if="activeTab === 'FINANCE'" class="tab-section" aria-label="รายงานรายรับและรายจ่าย">
+      <div class="panel">
+        <div class="filters">
+          <label class="field">
+            <span>วันเริ่มต้น</span>
+            <input v-model="period.startDate" type="date">
+          </label>
+          <label class="field">
+            <span>วันสิ้นสุด</span>
+            <input v-model="period.endDate" type="date">
+          </label>
+          <button type="button" class="secondary-btn" @click="resetPeriod">เดือนปัจจุบัน</button>
         </div>
-        <p>รายรับนับตามวันรับเงิน รายจ่ายนับตามวันที่เกิดรายการที่อนุมัติแล้ว ผลต่างยังไม่ใช่กำไรสุทธิและไม่รวมเงินประกัน</p>
-        <h2>รายการรับชำระ</h2>
-        <p v-if="!report.data.paidInvoices.length">ไม่มีรายการรับเงินในช่วงนี้</p>
-        <article v-for="bill in report.data.paidInvoices" :key="bill.id">
-          <template v-if="bill.payment">
-            <h3>บิล #{{ bill.id }} · ห้อง {{ bill.roomNumber }}</h3>
-            <p>{{ bill.tenantName }} · รับ {{ money(bill.payment.amountCents) }}</p>
-            <p>วันรับเงิน {{ thaiToday(new Date(bill.payment.paidAt)) }}</p>
-          </template>
-        </article>
-        <h2>รายการรายจ่ายที่อนุมัติ</h2>
-        <p v-if="!report.data.approvedExpenses.length">ไม่มีรายจ่ายที่อนุมัติในช่วงนี้</p>
-        <article v-for="cost in report.data.approvedExpenses" :key="cost.id">
-          <h3>{{ cost.code }} · {{ cost.category }}</h3>
-          <p>{{ cost.description }} · {{ money(cost.amountCents) }}</p>
-          <p>วันที่เกิดรายจ่าย {{ cost.expenseDate }}</p>
-        </article>
+        <p v-if="report.error" role="alert" class="alert-box error">{{ report.error }}</p>
+        <p class="hint">รายรับนับตามวันรับเงิน รายจ่ายนับตามวันที่เกิดรายการที่อนุมัติแล้ว ผลต่างยังไม่ใช่กำไรสุทธิและไม่รวมเงินประกัน</p>
+      </div>
+
+      <template v-if="report.data">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <h2>รับชำระแล้ว</h2>
+            <strong class="kpi-value ok">{{ money(report.data.incomeCents) }}</strong>
+          </article>
+          <article class="kpi-card">
+            <h2>รายจ่ายที่อนุมัติ</h2>
+            <strong class="kpi-value">{{ money(report.data.expenseCents) }}</strong>
+          </article>
+          <article class="kpi-card">
+            <h2>ผลต่าง</h2>
+            <strong class="kpi-value" :class="{ ok: report.data.differenceCents > 0, danger: report.data.differenceCents < 0 }">
+              {{ money(report.data.differenceCents) }}
+            </strong>
+          </article>
+        </div>
+                <section class="panel">
+          <div class="card-head">
+            <h2>รายการรับชำระ</h2>
+            <span class="count-pill">{{ report.data.paidInvoices.length }} รายการ</span>
+          </div>
+          <p v-if="!report.data.paidInvoices.length" class="empty">ไม่มีรายการรับเงินในช่วงนี้</p>
+          <div v-else class="card-list">
+            <article v-for="bill in report.data.paidInvoices" :key="bill.id" class="sub-card">
+              <template v-if="bill.payment">
+                <div class="card-head">
+                  <h3>บิล #{{ bill.id }} · ห้อง {{ bill.roomNumber }}</h3>
+                  <strong class="amount ok">{{ money(bill.payment.amountCents) }}</strong>
+                </div>
+                <p class="detail-line">{{ bill.tenantName }}</p>
+                <p class="hint">วันรับเงิน {{ thaiToday(new Date(bill.payment.paidAt)) }}</p>
+              </template>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="card-head">
+            <h2>รายการรายจ่ายที่อนุมัติ</h2>
+            <span class="count-pill">{{ report.data.approvedExpenses.length }} รายการ</span>
+          </div>
+          <p v-if="!report.data.approvedExpenses.length" class="empty">ไม่มีรายจ่ายที่อนุมัติในช่วงนี้</p>
+          <div v-else class="card-list">
+            <article v-for="cost in report.data.approvedExpenses" :key="cost.id" class="sub-card">
+              <div class="card-head">
+                <h3>{{ cost.code }} · {{ cost.category }}</h3>
+                <strong class="amount">{{ money(cost.amountCents) }}</strong>
+              </div>
+              <p class="detail-line">{{ cost.description }}</p>
+              <p class="hint">วันที่เกิดรายจ่าย {{ cost.expenseDate }}</p>
+            </article>
+          </div>
+        </section>
       </template>
     </section>
 
     <!-- หมวดที่ 2: ยอดค้างชำระ -->
-    <section v-else-if="activeTab === 'OUTSTANDING'" aria-label="รายงานยอดค้างชำระ">
-      <div class="summary">
-        <article><h2>บิลค้างชำระ</h2><strong>{{ unpaidInvoices.length }} ใบ</strong></article>
-        <article><h2>ยอดค้างรวม (ณ {{ reportDay }})</h2><strong>{{ money(outstandingCents) }}</strong></article>
+    <section v-else-if="activeTab === 'OUTSTANDING'" class="tab-section" aria-label="รายงานยอดค้างชำระ">
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <h2>บิลค้างชำระ</h2>
+          <strong class="kpi-value" :class="{ warn: unpaidInvoices.length > 0 }">{{ unpaidInvoices.length }} ใบ</strong>
+        </article>
+        <article class="kpi-card">
+          <h2>ยอดค้างรวม (ณ {{ reportDay }})</h2>
+          <strong class="kpi-value" :class="{ danger: outstandingCents > 0 }">{{ money(outstandingCents) }}</strong>
+        </article>
       </div>
-      <p v-if="!unpaidInvoices.length">ไม่มีบิลค้างชำระ</p>
-      <article v-for="bill in unpaidInvoices" :key="bill.id">
-        <h3>บิล #{{ bill.id }} · ห้อง {{ bill.roomNumber }} · {{ bill.tenantName }}</h3>
-        <p>ครบกำหนด {{ bill.dueDate }} · ยอดรวมปัจจุบัน <strong>{{ money(total(bill, reportDay)) }}</strong></p>
-      </article>
+      <section class="panel">
+        <div class="card-head">
+          <h2>รายการบิลค้างชำระ</h2>
+          <span class="count-pill">{{ unpaidInvoices.length }} ใบ</span>
+        </div>
+        <p v-if="!unpaidInvoices.length" class="empty">ไม่มีบิลค้างชำระ</p>
+        <div v-else class="card-list">
+          <article v-for="bill in unpaidInvoices" :key="bill.id" class="sub-card">
+            <div class="card-head">
+              <h3>บิล #{{ bill.id }} · ห้อง {{ bill.roomNumber }}</h3>
+              <strong class="amount danger">{{ money(total(bill, reportDay)) }}</strong>
+            </div>
+            <p class="detail-line">{{ bill.tenantName }}</p>
+            <p class="hint">ครบกำหนด {{ bill.dueDate }}</p>
+          </article>
+        </div>
+      </section>
     </section>
 
     <!-- หมวดที่ 3: สถานะห้องว่าง -->
-    <section v-else-if="activeTab === 'ROOMS'" aria-label="รายงานสถานะห้องพัก">
-      <div class="summary">
-        <article><h2>ห้องทั้งหมด</h2><strong>{{ roomSummary.total }}</strong></article>
-        <article><h2>ห้องว่าง</h2><strong>{{ roomSummary.vacant }}</strong></article>
-        <article><h2>มีผู้เช่า</h2><strong>{{ roomSummary.occupied }}</strong></article>
-        <article><h2>ปรับปรุง</h2><strong>{{ roomSummary.maintenance }}</strong></article>
+    <section v-else-if="activeTab === 'ROOMS'" class="tab-section" aria-label="รายงานสถานะห้องพัก">
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <h2>ห้องทั้งหมด</h2>
+          <strong class="kpi-value">{{ roomSummary.total }}</strong>
+        </article>
+        <article class="kpi-card">
+          <h2>ห้องว่าง</h2>
+          <strong class="kpi-value ok">{{ roomSummary.vacant }}</strong>
+        </article>
+        <article class="kpi-card">
+          <h2>มีผู้เช่า</h2>
+          <strong class="kpi-value">{{ roomSummary.occupied }}</strong>
+        </article>
+        <article class="kpi-card">
+          <h2>ปรับปรุง</h2>
+          <strong class="kpi-value" :class="{ warn: roomSummary.maintenance > 0 }">{{ roomSummary.maintenance }}</strong>
+        </article>
       </div>
-      <p>ห้องว่างพร้อมรับจอง/ทำสัญญา: {{ roomSummary.readyNumbers.length ? roomSummary.readyNumbers.join(', ') : 'ไม่มี' }}</p>
+      <section class="panel">
+        <div class="card-head">
+          <h2>ห้องว่างพร้อมรับจอง/ทำสัญญา</h2>
+          <span class="count-pill">{{ roomSummary.readyNumbers.length }} ห้อง</span>
+        </div>
+        <p v-if="!roomSummary.readyNumbers.length" class="empty">ไม่มีห้องว่างพร้อมรับจองในขณะนี้</p>
+        <div v-else class="room-pills">
+          <span v-for="num in roomSummary.readyNumbers" :key="num" class="status-pill" data-tone="ok">
+            ห้อง {{ num }}
+          </span>
+        </div>
+      </section>
     </section>
 
     <!-- หมวดที่ 4: จอง / สัญญา / คืนห้อง -->
-    <section v-else aria-label="สรุปการจอง สัญญา และคืนห้อง">
-      <h2>การจอง ({{ bookings.length }})</h2>
-      <p v-if="!bookings.length">ยังไม่มีรายการจอง</p>
-      <article v-for="booking in bookings" :key="`b-${booking.id}`">
-        <h3>จอง #{{ booking.id }} · ห้อง {{ booking.roomNumber }} · {{ booking.guestName }}</h3>
-        <p>วันเข้า {{ booking.moveInDate }} · สถานะ: {{ booking.status }}</p>
-      </article>
+        <section v-else class="tab-section" aria-label="สรุปการจอง สัญญา และคืนห้อง">
+      <section class="panel">
+        <div class="card-head">
+          <h2>การจอง</h2>
+          <span class="count-pill">{{ bookings.length }} รายการ</span>
+        </div>
+        <p v-if="!bookings.length" class="empty">ยังไม่มีรายการจอง</p>
+        <div v-else class="card-list">
+          <article v-for="booking in bookings" :key="`b-${booking.id}`" class="sub-card">
+            <div class="card-head">
+              <h3>จอง #{{ booking.id }} · ห้อง {{ booking.roomNumber }}</h3>
+              <span class="status-pill" :data-tone="booking.status === 'ACTIVE' ? 'ok' : booking.status === 'CANCELLED' ? 'danger' : 'muted'">
+                {{ booking.status }}
+              </span>
+            </div>
+            <p class="detail-line">{{ booking.guestName }}</p>
+            <p class="hint">วันเข้า {{ booking.moveInDate }}</p>
+          </article>
+        </div>
+      </section>
 
-      <h2>สัญญาเช่า ({{ rentals.length }})</h2>
-      <p v-if="!rentals.length">ยังไม่มีสัญญาเช่า</p>
-      <article v-for="rental in rentals" :key="`r-${rental.id}`">
-        <h3>สัญญา #{{ rental.id }} · ห้อง {{ rental.roomNumber }} · {{ rental.tenantName }}</h3>
-        <p>เริ่ม {{ rental.startDate }} · สถานะ: {{ rental.status }}</p>
-      </article>
+      <section class="panel">
+        <div class="card-head">
+          <h2>สัญญาเช่า</h2>
+          <span class="count-pill">{{ rentals.length }} รายการ</span>
+        </div>
+        <p v-if="!rentals.length" class="empty">ยังไม่มีสัญญาเช่า</p>
+        <div v-else class="card-list">
+          <article v-for="rental in rentals" :key="`r-${rental.id}`" class="sub-card">
+            <div class="card-head">
+              <h3>สัญญา #{{ rental.id }} · ห้อง {{ rental.roomNumber }}</h3>
+              <span class="status-pill" :data-tone="rental.status === 'ACTIVE' ? 'ok' : 'muted'">
+                {{ rental.status }}
+              </span>
+            </div>
+            <p class="detail-line">{{ rental.tenantName }}</p>
+            <p class="hint">เริ่มสัญญา {{ rental.startDate }}</p>
+          </article>
+        </div>
+      </section>
 
-      <h2>การคืนห้อง ({{ checkoutRecords.length }})</h2>
-      <p v-if="!checkoutRecords.length">ยังไม่มีรายการคืนห้อง</p>
-      <article v-for="record in checkoutRecords" :key="`c-${record.id}`">
-        <h3>คืนห้อง #{{ record.id }} · ห้อง {{ record.roomNumber }} · {{ record.tenantName }}</h3>
-        <p>วันคืน {{ record.returnDate }} · หนี้คงเหลือ {{ money(record.debtRemainingCents) }} · รอคืนประกัน {{ money(record.refundDueCents) }} ({{ record.refundStatus }})</p>
-      </article>
+      <section class="panel">
+        <div class="card-head">
+          <h2>การคืนห้อง</h2>
+          <span class="count-pill">{{ checkoutRecords.length }} รายการ</span>
+        </div>
+        <p v-if="!checkoutRecords.length" class="empty">ยังไม่มีรายการคืนห้อง</p>
+        <div v-else class="card-list">
+          <article v-for="record in checkoutRecords" :key="`c-${record.id}`" class="sub-card">
+            <div class="card-head">
+              <h3>คืนห้อง #{{ record.id }} · ห้อง {{ record.roomNumber }}</h3>
+              <span class="status-pill" :data-tone="record.refundDueCents === 0 ? 'muted' : record.refundStatus === 'PENDING' ? 'warn' : 'ok'">
+                {{ record.refundStatus }}
+              </span>
+            </div>
+            <p class="detail-line">{{ record.tenantName }} · วันคืน {{ record.returnDate }}</p>
+            <p class="hint">หนี้คงเหลือ {{ money(record.debtRemainingCents) }} · คืนประกัน {{ money(record.refundDueCents) }}</p>
+          </article>
+        </div>
+      </section>
     </section>
   </main>
 </template>
 
 <style scoped>
-.reports-page { max-width: 64rem; margin-inline: auto; padding: 2rem 1rem; color: #0f172a; }
-h1 { line-height: 1.65; }
-.tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
-.tabs button.active { background: #0f172a; color: #fff; border-color: #0f172a; }
-.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
-label { display: grid; gap: .4rem; }
-input, button { padding: .6rem; font: inherit; border: 1px solid #64748b; border-radius: .35rem; }
-button { cursor: pointer; }
-.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
-article { padding: 1rem; margin-block: 1rem; border: 1px solid #cbd5e1; border-radius: .75rem; overflow-wrap: anywhere; }
-strong { font-variant-numeric: tabular-nums; font-size: 1.2rem; }
-[role="alert"] { color: #b91c1c; }
+/* โครงสร้างหลัก ส่วนหัว และแถบแท็บสลับหมวด */
+.reports-page { max-width: 72rem; display: grid; gap: 1.25rem; color: var(--ink); }
+.page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.page-header h1 { margin: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+.subtitle { margin: .2rem 0 0; font-size: .88rem; color: var(--muted); }
+.header-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+.count-pill { margin: 0; padding: .35rem .8rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: .84rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tab-btn { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--surface); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.tab-btn:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+.tab-btn.active { background: var(--cta); border-color: var(--cta); color: #ffffff; }
+.tab-section { display: grid; gap: 1.25rem; }
+
+/* กล่องเนื้อหา ตัวกรองวันที่ และปุ่มรอง */
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 1.25rem; display: grid; gap: 1rem; }
+.panel h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: .85rem; }
+.field { display: grid; min-width: 11rem; gap: .35rem; font-size: .86rem; font-weight: 500; color: var(--ink); }
+.field input { min-width: 0; width: 100%; min-height: 2.75rem; padding: .55rem .75rem; border: 1px solid var(--border); border-radius: .55rem; background: var(--surface); color: var(--ink); font: inherit; }
+.secondary-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1.05rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--surface); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease; }
+.secondary-btn:hover { background: var(--bg); }
+.alert-box { margin: 0; padding: .7rem .9rem; border-radius: .6rem; font-size: .86rem; font-weight: 500; }
+.alert-box.error { background: var(--danger-bg); color: var(--danger-ink); }
+.hint { margin: 0; font-size: .84rem; color: var(--muted); }
+.empty { margin: 0; padding: 1.25rem; border: 1px dashed var(--border); border-radius: .85rem; background: var(--bg); color: var(--muted); font-size: .88rem; text-align: center; }
+
+/* การ์ดตัวเลขสรุป (KPI) */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 1.15rem 1.25rem; display: grid; gap: .35rem; }
+.kpi-card h2 { margin: 0; font-size: .84rem; font-weight: 500; color: var(--muted); }
+.kpi-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.kpi-value.ok, .amount.ok { color: var(--ok-ink); }
+.kpi-value.warn { color: var(--warn-ink); }
+.kpi-value.danger, .amount.danger { color: var(--danger-ink); }
+
+/* รายการการ์ดย่อยและป้ายสถานะ */
+.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.card-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .85rem; }
+.sub-card { display: grid; gap: .4rem; align-content: start; padding: 1rem; border: 1px solid var(--border); border-radius: .85rem; background: var(--bg); overflow-wrap: anywhere; }
+.sub-card h3 { margin: 0; font-size: .95rem; font-weight: 600; }
+.detail-line { margin: 0; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.amount { font-size: .98rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.room-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+.status-pill { display: inline-block; padding: .2rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+.status-pill[data-tone='ok'] { background: var(--ok-bg); color: var(--ok-ink); }
+.status-pill[data-tone='warn'] { background: var(--warn-bg); color: var(--warn-ink); }
+.status-pill[data-tone='danger'] { background: var(--danger-bg); color: var(--danger-ink); }
+.status-pill[data-tone='muted'] { background: var(--divider); color: var(--muted); }
 </style>

@@ -208,7 +208,7 @@ fieldset {
     display: grid;
      grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
       gap: .85rem;
-       margin-block: 1rem; padding: 1rem;
+       margin: 1rem 0; padding: 1rem;
         border: 1px solid var(--border);
          border-radius: .65rem;
          }

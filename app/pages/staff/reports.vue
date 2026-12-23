@@ -93,12 +93,14 @@ const report = computed(() => {
   }
 })
 
-type ReportTab = 'FINANCE' | 'OUTSTANDING' | 'ROOMS' | 'OPERATIONS'
+type ReportTab = 'FINANCE' | 'OUTSTANDING' | 'ROOMS' | 'BOOKINGS' | 'RENTALS' | 'CHECKOUTS'
 const reportTabs: { id: ReportTab; label: string }[] = [
   { id: 'FINANCE', label: 'รายรับ–รายจ่าย' },
   { id: 'OUTSTANDING', label: 'ยอดค้างชำระ' },
   { id: 'ROOMS', label: 'สถานะห้องว่าง' },
-  { id: 'OPERATIONS', label: 'จอง / สัญญา / คืนห้อง' },
+  { id: 'BOOKINGS', label: 'การจอง' },
+  { id: 'RENTALS', label: 'สัญญาเช่า' },
+  { id: 'CHECKOUTS', label: 'การคืนห้อง' },
 ]
 const activeTab = ref<ReportTab>('FINANCE')
 
@@ -131,6 +133,184 @@ function resetPeriod() {
     endDate: reportDay.value,
   }
 }
+const printError = ref('')
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
+}
+function buildReportBody(): string {
+  if (activeTab.value === 'FINANCE') {
+    const data = report.value.data
+    if (!data) throw new Error(report.value.error || 'กรุณาตรวจสอบช่วงวันที่ก่อนพิมพ์รายงาน')
+    const incomeRows = data.paidInvoices.map(bill => bill.payment
+      ? `<tr><td>บิล #${bill.id}</td><td>ห้อง ${escapeHtml(bill.roomNumber)}</td><td>${escapeHtml(bill.tenantName)}</td><td>${thaiToday(new Date(bill.payment.paidAt))}</td><td class="num">${money(bill.payment.amountCents)}</td></tr>`
+      : '').join('')
+    const expenseRows = data.approvedExpenses.map(cost =>
+      `<tr><td>${escapeHtml(cost.code)}</td><td>${escapeHtml(cost.category)}</td><td>${escapeHtml(cost.description)}</td><td>${escapeHtml(cost.expenseDate)}</td><td class="num">${money(cost.amountCents)}</td></tr>`,
+    ).join('')
+    return `
+      <div class="meta">ช่วงวันที่ ${escapeHtml(period.value.startDate)} ถึง ${escapeHtml(period.value.endDate)} · พิมพ์เมื่อ ${escapeHtml(reportDay.value)}</div>
+      <div class="kpi-row">
+        <div><span>รับชำระแล้ว</span><strong>${money(data.incomeCents)}</strong></div>
+        <div><span>รายจ่ายที่อนุมัติ</span><strong>${money(data.expenseCents)}</strong></div>
+        <div><span>ผลต่าง</span><strong>${money(data.differenceCents)}</strong></div>
+      </div>
+      <p class="note">รายรับนับตามวันรับเงิน รายจ่ายนับตามวันที่เกิดรายการที่อนุมัติแล้ว ผลต่างยังไม่ใช่กำไรสุทธิและไม่รวมเงินประกัน</p>
+      <h2>รายการรับชำระ (${data.paidInvoices.length} รายการ)</h2>
+      <table><thead><tr><th>เลขบิล</th><th>ห้อง</th><th>ผู้เช่า</th><th>วันรับเงิน</th><th class="num">จำนวนเงิน</th></tr></thead>
+      <tbody>${incomeRows || '<tr><td colspan="5" class="empty">ไม่มีรายการรับเงินในช่วงนี้</td></tr>'}</tbody></table>
+      <h2>รายการรายจ่ายที่อนุมัติ (${data.approvedExpenses.length} รายการ)</h2>
+      <table><thead><tr><th>รหัส</th><th>หมวด</th><th>รายละเอียด</th><th>วันที่</th><th class="num">จำนวนเงิน</th></tr></thead>
+      <tbody>${expenseRows || '<tr><td colspan="5" class="empty">ไม่มีรายจ่ายที่อนุมัติในช่วงนี้</td></tr>'}</tbody></table>`
+  }
+
+  if (activeTab.value === 'OUTSTANDING') {
+    const rows = unpaidInvoices.value.map(bill =>
+      `<tr><td>บิล #${bill.id}</td><td>ห้อง ${escapeHtml(bill.roomNumber)}</td><td>${escapeHtml(bill.tenantName)}</td><td>${escapeHtml(bill.dueDate)}</td><td class="num">${money(total(bill, reportDay.value))}</td></tr>`,
+    ).join('')
+    return `
+      <div class="meta">ข้อมูลยอดค้างชำระ ณ วันที่ ${escapeHtml(reportDay.value)}</div>
+      <div class="kpi-row">
+        <div><span>บิลค้างชำระ</span><strong>${unpaidInvoices.value.length} ใบ</strong></div>
+        <div><span>ยอดค้างรวม</span><strong>${money(outstandingCents.value)}</strong></div>
+      </div>
+      <h2>รายการบิลค้างชำระ</h2>
+      <table><thead><tr><th>เลขบิล</th><th>ห้อง</th><th>ผู้เช่า</th><th>ครบกำหนด</th><th class="num">ยอดรวมปัจจุบัน</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" class="empty">ไม่มีบิลค้างชำระ</td></tr>'}</tbody></table>`
+  }
+
+   if (activeTab.value === 'ROOMS') {
+    const groups: { title: string; status: 'VACANT' | 'OCCUPIED' | 'MAINTENANCE' }[] = [
+      { title: 'หมวดห้องว่าง', status: 'VACANT' },
+      { title: 'หมวดห้องมีผู้เช่า', status: 'OCCUPIED' },
+      { title: 'หมวดห้องปรับปรุง', status: 'MAINTENANCE' },
+    ]
+    const tablesHtml = groups.map(group => {
+      const list = rooms.value.filter(room => room.status === group.status)
+      const rows = list.map(room =>
+        `<tr><td>ห้อง ${escapeHtml(room.number)}</td><td>ชั้น ${escapeHtml(room.floor || '—')}</td><td>${escapeHtml(room.type)}</td><td class="num">${money(room.rent * 100)}</td><td>${escapeHtml(room.equipment.join(', ') || '—')}</td></tr>`,
+      ).join('')
+      return `
+        <h2>${group.title} (${list.length} ห้อง)</h2>
+        <table><thead><tr><th>เลขห้อง</th><th>ชั้น</th><th>ประเภท</th><th class="num">ค่าเช่า/เดือน</th><th>อุปกรณ์</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="5" class="empty">ไม่มีห้องในหมวดนี้</td></tr>'}</tbody></table>`
+    }).join('')
+    return `
+      <div class="meta">ข้อมูลสถานะห้องพัก ณ วันที่ ${escapeHtml(reportDay.value)}</div>
+      <div class="kpi-row">
+        <div><span>ห้องทั้งหมด</span><strong>${roomSummary.value.total}</strong></div>
+        <div><span>ห้องว่าง</span><strong>${roomSummary.value.vacant}</strong></div>
+        <div><span>มีผู้เช่า</span><strong>${roomSummary.value.occupied}</strong></div>
+        <div><span>ปรับปรุง</span><strong>${roomSummary.value.maintenance}</strong></div>
+      </div>
+      ${tablesHtml}`
+  }
+
+  if (activeTab.value === 'BOOKINGS') {
+    const bookingRows = bookings.value.map(b =>
+      `<tr><td>จอง #${b.id}</td><td>ห้อง ${escapeHtml(b.roomNumber)}</td><td>${escapeHtml(b.guestName)}</td><td>${escapeHtml(b.moveInDate)}</td><td>${escapeHtml(b.status)}</td></tr>`,
+    ).join('')
+    return `
+      <div class="meta">ข้อมูลการจอง ณ วันที่ ${escapeHtml(reportDay.value)}</div>
+      <h2>รายการจอง (${bookings.value.length} รายการ)</h2>
+      <table><thead><tr><th>รหัส</th><th>ห้อง</th><th>ผู้จอง</th><th>วันเข้า</th><th>สถานะ</th></tr></thead>
+      <tbody>${bookingRows || '<tr><td colspan="5" class="empty">ยังไม่มีรายการจอง</td></tr>'}</tbody></table>`
+  }
+
+  if (activeTab.value === 'RENTALS') {
+    const rentalRows = rentals.value.map(r =>
+      `<tr><td>สัญญา #${r.id}</td><td>ห้อง ${escapeHtml(r.roomNumber)}</td><td>${escapeHtml(r.tenantName)}</td><td>${escapeHtml(r.startDate)}</td><td>${escapeHtml(r.status)}</td></tr>`,
+    ).join('')
+    return `
+      <div class="meta">ข้อมูลสัญญาเช่า ณ วันที่ ${escapeHtml(reportDay.value)}</div>
+      <h2>รายการสัญญาเช่า (${rentals.value.length} รายการ)</h2>
+      <table><thead><tr><th>รหัส</th><th>ห้อง</th><th>ผู้เช่า</th><th>วันเริ่ม</th><th>สถานะ</th></tr></thead>
+      <tbody>${rentalRows || '<tr><td colspan="5" class="empty">ยังไม่มีสัญญาเช่า</td></tr>'}</tbody></table>`
+  }
+
+  const checkoutRows = checkoutRecords.value.map(c =>
+    `<tr><td>คืน #${c.id}</td><td>ห้อง ${escapeHtml(c.roomNumber)}</td><td>${escapeHtml(c.tenantName)}</td><td>${escapeHtml(c.returnDate)}</td><td class="num">${money(c.debtRemainingCents)}</td><td class="num">${money(c.refundDueCents)} (${escapeHtml(c.refundStatus)})</td></tr>`,
+  ).join('')
+  return `
+    <div class="meta">ข้อมูลการคืนห้อง ณ วันที่ ${escapeHtml(reportDay.value)}</div>
+    <h2>รายการคืนห้อง (${checkoutRecords.value.length} รายการ)</h2>
+    <table><thead><tr><th>รหัส</th><th>ห้อง</th><th>ผู้เช่า</th><th>วันคืน</th><th class="num">หนี้คงเหลือ</th><th class="num">คืนประกัน</th></tr></thead>
+    <tbody>${checkoutRows || '<tr><td colspan="6" class="empty">ยังไม่มีรายการคืนห้อง</td></tr>'}</tbody></table>`
+}
+
+function printReport() {
+  printError.value = ''
+  const tabLabel = reportTabs.find(tab => tab.id === activeTab.value)?.label ?? 'รายงาน'
+  let bodyHtml = ''
+  try {
+    bodyHtml = buildReportBody()
+  } catch (error) {
+    printError.value = (error as Error).message
+    return
+  }
+
+  const documentWindow = window.open('', '_blank', 'width=920,height=980')
+  if (!documentWindow) {
+    printError.value = 'เบราว์เซอร์ปิดกั้นหน้าพิมพ์ กรุณาอนุญาตหน้าต่างป๊อปอัปแล้วลองใหม่'
+    return
+  }
+
+  documentWindow.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>รายงาน${escapeHtml(tabLabel)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e2e8f0; color: #111827; font-family: 'TH Sarabun New', 'Sarabun', 'IBM Plex Sans Thai', system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
+    .print-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; }
+    .print-actions { display: flex; gap: 8px; }
+    .btn { padding: 8px 16px; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+    .btn-primary { background: #0f5c5c; color: #ffffff; }
+    .btn-ghost { background: transparent; color: #cbd5e1; border-color: #334155; }
+    .sheet { width: 210mm; min-height: 297mm; margin: 20px auto; padding: 16mm 18mm; background: #ffffff; box-shadow: 0 8px 30px rgba(15, 23, 42, .16); }
+    .print-frame { width: 100%; border-collapse: collapse; }
+    .print-frame > thead td, .print-frame > tbody > tr > td, .print-frame > tfoot td { padding: 0; border: 0; }
+    .page-space { display: none; }
+    h1 { text-align: center; font-size: 20px; margin: 0 0 4px; }
+    .meta { text-align: right; font-size: 13px; color: #4b5563; margin: 0 0 14px; }
+    h2 { font-size: 15px; margin: 16px 0 6px; }
+    .note { font-size: 12.5px; color: #4b5563; margin: 8px 0 12px; }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 12px; }
+    .kpi-row > div { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; }
+    .kpi-row span { display: block; font-size: 12px; color: #4b5563; }
+    .kpi-row strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+    table:not(.print-frame) { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 13px; }
+    table:not(.print-frame) th, table:not(.print-frame) td { border: 1px solid #cbd5e1; padding: 5px 8px; text-align: left; }
+    table:not(.print-frame) th { background: #f8fafc; font-weight: 600; }
+    .num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .empty { text-align: center !important; color: #6b7280; }
+    .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 36px; text-align: center; break-inside: avoid; }
+    @media print {
+      body { background: #ffffff; }
+      .print-bar { display: none; }
+      .sheet { width: auto; min-height: auto; margin: 0; padding: 0 18mm; box-shadow: none; }
+      .page-space { display: block; height: 16mm; }
+    }
+  </style></head>
+  <body>
+    <div class="print-bar">
+      <span>ตัวอย่างเอกสาร A4 · รายงาน${escapeHtml(tabLabel)}</span>
+      <div class="print-actions">
+        <button type="button" class="btn btn-primary" onclick="window.print()">พิมพ์เอกสาร / บันทึก PDF</button>
+        <button type="button" class="btn btn-ghost" onclick="window.close()">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+    <main class="sheet">
+      <table class="print-frame">
+        <thead><tr><td><div class="page-space"></div></td></tr></thead>
+        <tbody><tr><td>
+          <h1>ระบบบริหารจัดการหอพัก — รายงาน${escapeHtml(tabLabel)}</h1>
+          ${bodyHtml}
+        </td></tr></tbody>
+        <tfoot><tr><td><div class="page-space"></div></td></tr></tfoot>
+      </table>
+    </main>
+  </body></html>`)
+  documentWindow.document.close()
+}
 </script>
 
 <template>
@@ -140,10 +320,12 @@ function resetPeriod() {
         <h1>รายงานหอพัก</h1>
         <p class="subtitle">สรุปรายรับ–รายจ่าย ยอดค้างชำระ สถานะห้อง และความเคลื่อนไหว</p>
       </div>
-      <div class="header-pills">
+          <div class="header-pills">
         <p class="count-pill">ข้อมูล ณ {{ reportDay }}</p>
+        <button type="button" class="primary-btn" @click="printReport">พิมพ์รายงาน</button>
       </div>
     </header>
+    <p v-if="printError" role="alert" class="alert-box error">{{ printError }}</p>
 
     <!-- ปุ่มสลับดูรายงานทีละหมวด (วนลูปจาก reportTabs) -->
     <nav class="tabs" aria-label="เลือกหมวดรายงาน">
@@ -299,9 +481,8 @@ function resetPeriod() {
       </section>
     </section>
 
-    <!-- หมวดที่ 4: จอง / สัญญา / คืนห้อง -->
-        <section v-else class="tab-section" aria-label="สรุปการจอง สัญญา และคืนห้อง">
-      <section class="panel">
+    <!-- หมวดที่ 4: การจอง -->
+    <section v-else-if="activeTab === 'BOOKINGS'" class="panel" aria-label="รายงานการจอง">
         <div class="card-head">
           <h2>การจอง</h2>
           <span class="count-pill">{{ bookings.length }} รายการ</span>
@@ -321,7 +502,8 @@ function resetPeriod() {
         </div>
       </section>
 
-      <section class="panel">
+    <!-- หมวดที่ 5: สัญญาเช่า -->
+    <section v-else-if="activeTab === 'RENTALS'" class="panel" aria-label="รายงานสัญญาเช่า">
         <div class="card-head">
           <h2>สัญญาเช่า</h2>
           <span class="count-pill">{{ rentals.length }} รายการ</span>
@@ -341,7 +523,8 @@ function resetPeriod() {
         </div>
       </section>
 
-      <section class="panel">
+    <!-- หมวดที่ 6: การคืนห้อง -->
+    <section v-else class="panel" aria-label="รายงานการคืนห้อง">
         <div class="card-head">
           <h2>การคืนห้อง</h2>
           <span class="count-pill">{{ checkoutRecords.length }} รายการ</span>
@@ -360,7 +543,6 @@ function resetPeriod() {
           </article>
         </div>
       </section>
-    </section>
   </main>
 </template>
 
@@ -371,6 +553,7 @@ function resetPeriod() {
 .page-header h1 { margin: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
 .subtitle { margin: .2rem 0 0; font-size: .88rem; color: var(--muted); }
 .header-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+.header-pills { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .count-pill { margin: 0; padding: .35rem .8rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: .84rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
 .tab-btn { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--surface); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
@@ -385,6 +568,8 @@ function resetPeriod() {
 .field { display: grid; min-width: 11rem; gap: .35rem; font-size: .86rem; font-weight: 500; color: var(--ink); }
 .field input { min-width: 0; width: 100%; min-height: 2.75rem; padding: .55rem .75rem; border: 1px solid var(--border); border-radius: .55rem; background: var(--surface); color: var(--ink); font: inherit; }
 .secondary-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1.05rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--surface); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease; }
+.primary-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1.05rem; border: 0; border-radius: .6rem; background: var(--cta); color: #ffffff; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease; }
+.primary-btn:hover { background: var(--cta-hover); }
 .secondary-btn:hover { background: var(--bg); }
 .alert-box { margin: 0; padding: .7rem .9rem; border-radius: .6rem; font-size: .86rem; font-weight: 500; }
 .alert-box.error { background: var(--danger-bg); color: var(--danger-ink); }

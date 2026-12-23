@@ -218,54 +218,87 @@ function contractEndDate(startDate: string, months: number): string {
   return new Date(Date.UTC(y, m - 1 + months, d)).toISOString().slice(0, 10)
 }
 
-// เปิดเอกสารสัญญาฉบับเต็ม (ข้อ 1–15 ตามแบบสัญญา) ของรายการที่เลือกในหน้าต่างพิมพ์แยก
+// เปิดเอกสารสัญญาฉบับเต็ม (ข้อ 1–15 ตามแบบสัญญา) ในหน้าต่างพิมพ์ A4 แยก
 function printRental(rental: Rental) {
   const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
   const room = rooms.value.find(item => item.id === rental.roomId)
   const endDate = contractEndDate(rental.startDate, rental.minimumMonths)
-  const documentWindow = window.open('', '_blank', 'width=860,height=960')
+  const documentWindow = window.open('', '_blank', 'width=920,height=980')
   if (!documentWindow) {
     errorMessage.value = 'เบราว์เซอร์ปิดกั้นหน้าพิมพ์ กรุณาอนุญาตหน้าต่างป๊อปอัปแล้วลองใหม่'
     return
   }
-  documentWindow.document.write(`<!doctype html><html lang="th"><meta charset="utf-8"><title>สัญญาเช่าห้องพัก ห้อง ${escapeHtml(rental.roomNumber)}</title>
+  documentWindow.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>สัญญาเช่าห้องพัก ห้อง ${escapeHtml(rental.roomNumber)}</title>
   <style>
-    body{font:14px/1.65 system-ui,sans-serif;max-width:780px;margin:28px auto;color:#111;padding:0 16px}
-    h1{text-align:center;font-size:20px;margin-bottom:4px}
-    .meta{text-align:right;font-size:13px;margin-bottom:14px}
-    p{margin:8px 0;text-align:justify}
-    .indent{text-indent:2rem}
-    .sign{display:grid;grid-template-columns:1fr 1fr;gap:36px 24px;margin-top:44px;text-align:center}
-    @media print{button{display:none}body{margin:12px auto}}
-  </style>
+    @page { size: A4 portrait; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e2e8f0; color: #111827; font-family: 'TH Sarabun New', 'Sarabun', 'IBM Plex Sans Thai', system-ui, sans-serif; font-size: 14.5px; line-height: 1.72; }
+    .print-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; font-size: 14px; }
+    .print-actions { display: flex; gap: 8px; }
+    .btn { padding: 8px 16px; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+    .btn-primary { background: #0f5c5c; color: #ffffff; }
+    .btn-primary:hover { background: #0b4646; }
+    .btn-ghost { background: transparent; color: #cbd5e1; border-color: #334155; }
+    .btn-ghost:hover { background: #1e293b; color: #ffffff; }
+    .sheet { width: 210mm; min-height: 297mm; margin: 20px auto; padding: 16mm 20mm; background: #ffffff; box-shadow: 0 8px 30px rgba(15, 23, 42, .16); }
+    .print-frame { width: 100%; border-collapse: collapse; }
+    .print-frame td { padding: 0; border: 0; }
+    .page-space { display: none; }
+    h1 { text-align: center; font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+    .meta { text-align: right; font-size: 13.5px; color: #1f2937; margin: 0 0 16px; }
+    p { margin: 7px 0; text-align: justify; }
+    .indent { text-indent: 2rem; }
+    .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 28px; margin-top: 40px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+    .sign-line { margin-bottom: 4px; }
+    @media print {
+      body { background: #ffffff; }
+      .print-bar { display: none; }
+      .sheet { width: auto; min-height: auto; margin: 0; padding: 0 20mm; box-shadow: none; }
+      .page-space { display: block; height: 16mm; }
+    }
+  </style></head>
   <body>
-    <h1>สัญญาเช่าห้องพัก</h1>
-    <div class="meta">ทำที่ ${escapeHtml(dormInfo.value.name)} · วันที่ ${escapeHtml(rental.startDate)} · เลขที่สัญญา #${rental.id}</div>
-    <p class="indent">สัญญาทำขึ้นระหว่าง <strong>${escapeHtml(rental.tenantName)}</strong> เลขบัตรประชาชน <strong>${escapeHtml(rental.tenantIdCard)}</strong> เบอร์โทร <strong>${escapeHtml(rental.tenantPhone)}</strong> ผู้ติดต่อฉุกเฉิน <strong>${escapeHtml(rental.emergencyContact)}</strong> ซึ่งต่อไปในสัญญานี้จะเรียกว่า “ผู้เช่า” ฝ่ายหนึ่ง กับ <strong>${escapeHtml(dormInfo.value.name)}</strong> (${escapeHtml(dormInfo.value.manager)}) โทร ${escapeHtml(dormInfo.value.phone)} ซึ่งต่อไปในสัญญานี้จะเรียกว่า “ผู้ให้เช่า” อีกฝ่ายหนึ่ง</p>
-    <p class="indent">คู่สัญญาทั้งสองฝ่ายตกลงทำสัญญาเช่ากันมีข้อความดังต่อไปนี้</p>
-    <p class="indent"><strong>ข้อ 1.</strong> ทรัพย์ที่ผู้ให้เช่าตกลงให้เช่า และผู้เช่าตกลงเช่าห้องพักเลขที่ <strong>${escapeHtml(rental.roomNumber)}</strong> ชั้นที่ <strong>${escapeHtml(room?.floor || '—')}</strong> ชื่อหอพัก <strong>${escapeHtml(dormInfo.value.name)}</strong> ตั้งอยู่ ณ เลขที่ ${escapeHtml(dormInfo.value.address)} ซึ่งมีรายละเอียดเกี่ยวกับสภาพอาคาร รวมถึงทรัพย์สินและอุปกรณ์เครื่องใช้ต่าง ๆ ตามรายการที่ตรวจรับร่วมกัน${room?.equipment.length ? ` (${escapeHtml(room.equipment.join(', '))})` : ''}</p>
-    <p class="indent"><strong>ข้อ 2.</strong> วัตถุประสงค์ของการเช่า ผู้ให้เช่าตกลงให้เช่าทรัพย์ตามข้อ 1 เพื่อวัตถุประสงค์ในการพักอาศัยเท่านั้น (ห้ามนำสัตว์เลี้ยงทุกชนิดเข้ามาในอาคารเด็ดขาด)</p>
-    <p class="indent"><strong>ข้อ 3.</strong> อัตราค่าเช่าและระยะเวลาการเช่า คู่สัญญาตกลงเช่าทรัพย์ตามข้อ 1 มีกำหนดเวลา <strong>${rental.minimumMonths} เดือน</strong> นับตั้งแต่วันที่ <strong>${escapeHtml(rental.startDate)}</strong> ถึงวันที่ <strong>${endDate}</strong> โดยชำระค่าเช่าล่วงหน้าเป็นรายเดือน เดือนละ <strong>${money(rental.monthlyRent * 100)}</strong> โดยค่าเช่าเดือนแรกผู้เช่าได้ชำระให้แก่ผู้ให้เช่าในวันทำสัญญานี้แล้ว สำหรับค่าเช่าในเดือนต่อ ๆ ไป ผู้เช่าตกลงชำระให้แก่ผู้ให้เช่าตามกำหนดรอบบิลของหอพัก</p>
-    <p class="indent"><strong>ข้อ 4.</strong> เงินประกันการเช่า ในวันทำสัญญานี้ ผู้เช่าได้วางเงินประกันจำนวน <strong>${money(rental.securityDepositCents)}</strong> (หักจากเงินจองที่รับแล้ว ${money(rental.reservationDepositCents)}) ให้แก่ผู้ให้เช่า เงินประกันดังกล่าวเมื่อสัญญาสิ้นสุดลงไปแล้วกรณีใด ๆ หากผู้เช่าไม่ได้ติดค้างชำระค่าเช่า หรือก่อความเสียหายใด ๆ แก่ผู้ให้เช่า ผู้ให้เช่าจะคืนเงินจำนวนดังกล่าวให้แก่ผู้เช่าทันที (ภายใน 7 วัน) เว้นแต่ผู้เช่าประสงค์จะตรวจสอบสภาพความเสียหายที่ผู้เช่าต้องรับผิดชอบ แต่หากผู้เช่ายังค้างชำระค่าเช่าหรือก่อความเสียหายใด ๆ ให้แก่ผู้ให้เช่า ผู้เช่ายินยอมให้ผู้ให้เช่านำค่าเช่าที่ค้างชำระหรือค่าเสียหายมาหักจากเงินประกันดังกล่าวได้ และคืนเงินประกันภายใน 7 วันนับแต่วันที่สัญญาเช่าสิ้นสุดลงและผู้เช่าได้เข้าครอบครองอาคาร โดยผู้ให้เช่าจะรับภาระค่าใช้จ่ายในการนำเงินคืนตามวิธีการที่ผู้เช่าแจ้งให้ทราบ และหากเงินดังกล่าวไม่พอ ผู้เช่ายังจะต้องรับผิดชอบใช้แก่ผู้ให้เช่าจนครบ หากผู้เช่าออกก่อนครบระยะขั้นต่ำ <strong>${rental.minimumMonths} เดือน</strong> จะไม่ได้รับคืนเงินประกัน</p>
-    <p class="indent"><strong>ข้อ 5.</strong> ระเบียบหอพัก ผู้เช่าจะต้องปฏิบัติตามระเบียบหอพักที่ผู้ให้เช่าได้กำหนดไว้ หรือจะได้กำหนดไว้เป็นคราว ๆ เพื่อความเรียบร้อยและความปลอดภัยของผู้เช่าทุกคน และให้ถือว่าระเบียบดังกล่าวเป็นส่วนหนึ่งของสัญญาเช่านี้ด้วย</p>
-    <p class="indent"><strong>ข้อ 6.</strong> ค่าน้ำประปา ค่ากระแสไฟฟ้า ผู้เช่าจะต้องชำระค่าน้ำประปาและค่ากระแสไฟฟ้าให้แก่ผู้ให้เช่าตามจำนวนที่ใช้ในแต่ละเดือนตามมาตรวัดที่ได้ติดตั้งไว้หน้าห้องของผู้เช่า มิเตอร์น้ำเริ่มต้น <strong>${rental.initialWaterMeter / 100}</strong> มิเตอร์ไฟเริ่มต้น <strong>${rental.initialElectricityMeter / 100}</strong> ตามอัตราที่หอพักกำหนด ณ รอบบิลนั้น ๆ</p>
-    <p class="indent"><strong>ข้อ 7.</strong> การพักอาศัย การเช่าห้องพักตามข้อ 1 เพื่อวัตถุประสงค์เฉพาะให้ผู้เช่าพักอาศัยเท่านั้น ผู้เช่าจะนำบุคคลอื่นเข้ามาพักอาศัยไม่ได้ เว้นแต่จะได้รับความยินยอมจากผู้ดูแลหอพักก่อน</p>
-    <p class="indent"><strong>ข้อ 8.</strong> ห้ามการทำอาหารโดยใช้เตาแก๊ส หรืออุปกรณ์ไฟฟ้าที่เป็นอันตรายในห้องพัก</p>
-    <p class="indent"><strong>ข้อ 9.</strong> สิ่งอำนวยความสะดวกในหอพักหรือสิ่งอำนวยความสะดวกต่าง ๆ ในหอพัก เช่น โทรศัพท์ วิทยุ เกมส์ของเล่น ฯลฯ ซึ่งผู้ให้เช่าจัดบริการไว้ให้เป็นส่วนรวม ผู้เช่าจะต้องใช้ร่วมกับบุคคลอื่น และจะต้องใช้ด้วยความระมัดระวังเยี่ยงวิญญูชนพึงใช้ทรัพย์ของตน หากผู้เช่าทำให้ทรัพย์สินเสียหายไม่ว่าจะโดยจงใจหรือประมาทเลินเล่อก็ตาม ผู้เช่าจะต้องรับผิดในความเสียหายนั้นจนเต็มจำนวน</p>
-    <p class="indent"><strong>ข้อ 10.</strong> การปฏิบัติตัวของผู้เช่า ผู้เช่าต้องปฏิบัติตนให้อยู่ในฐานะผู้เช่าที่ดี หากผู้เช่าได้กระทำการใด ๆ อันก่อให้เกิดความเสียหายต่อผู้เช่าคนอื่น หรือต่อผู้ให้เช่า หรือในกรณีที่ผู้เช่าคนอื่นหรือผู้ให้เช่าไม่สามารถอยู่ร่วมกับผู้เช่าได้โดยปกติสุข ผู้ให้เช่ามีสิทธิบอกเลิกสัญญาเช่าได้ทันที และผู้เช่าต้องชำระค่าเสียหายที่เกิดขึ้นทั้งหมด โดยสละสิทธิเรียกร้องใด ๆ จากผู้ให้เช่า</p>
-    <p class="indent"><strong>ข้อ 11.</strong> การละทิ้งห้องพัก ในกรณีที่ผู้เช่าจะไม่อยู่ที่ห้องพักเป็นเวลาติดต่อเกินกว่า 5 วัน ผู้เช่าต้องมีหนังสือแจ้งให้ผู้ดูแลหอพักทราบล่วงหน้าไม่น้อยกว่า 2 วัน</p>
-    <p class="indent"><strong>ข้อ 12.</strong> การตรวจตราทรัพย์ ผู้เช่ายินยอมให้ผู้ให้เช่า หรือตัวแทนของผู้ให้เช่าตรวจตราห้องพักได้ตามสมควร</p>
-    <p class="indent"><strong>ข้อ 13.</strong> การเลิกสัญญาก่อนครบกำหนดระยะเวลาการเช่า โดยผู้เช่าในกรณีที่ผู้เช่าประสงค์จะเลิกสัญญาเช่าก่อนครบกำหนดระยะเวลาการเช่าตามข้อ 3 ผู้เช่าจะต้องมีคำบอกกล่าวเป็นหนังสือไปยังผู้ให้เช่าทราบไม่น้อยกว่า 30 วัน ทั้งนี้ผู้เช่าไม่ผิดนัดหรือค้างชำระค่าเช่าและมีเหตุจำเป็นอันสมควร</p>
-    <p class="indent"><strong>ข้อ 14.</strong> การผิดสัญญา ในกรณีที่ผู้เช่าผิดสัญญาเช่าไม่ว่าข้อหนึ่งข้อใดหรือหลายข้อรวมกัน ผู้ให้เช่าจะบอกกล่าวเป็นหนังสือให้ผู้เช่าปฏิบัติให้ถูกต้องตามสัญญาภายในระยะเวลาอย่างน้อยสามสิบวันนับแต่ผู้เช่าได้รับหนังสือ และผู้เช่าละเลยไม่ปฏิบัติตามหนังสือบอกกล่าวนั้น ผู้ให้เช่ามีสิทธิบอกเลิกสัญญาได้</p>
-    <p class="indent"><strong>ข้อ 15.</strong> เมื่อครบกำหนดสัญญาเช่านี้ถือว่าสัญญาเป็นอันยกเลิก แต่หากผู้เช่าประสงค์จะเช่าต่อโดยไม่ได้ยกเลิกสัญญาถือว่าสัญญามีผลบังคับต่อไปอีกหนึ่งเดือนถัดไป</p>
-    <p class="indent">สัญญานี้ทำขึ้นสองฉบับ มีข้อความถูกต้องตรงกัน คู่สัญญาได้อ่านและเข้าใจข้อความดีแล้ว เห็นว่าสมบูรณ์ถูกต้อง จึงได้ลงลายมือชื่อไว้เป็นสำคัญต่อหน้าพยาน</p>
-    <div class="sign">
-      <div>ลงชื่อ .................................................... ผู้เช่า<br>( ${escapeHtml(rental.tenantName)} )</div>
-      <div>ลงชื่อ .................................................... ผู้ให้เช่า<br>( ${escapeHtml(dormInfo.value.manager)} )</div>
-      <div>ลงชื่อ .................................................... พยาน<br>( .................................................... )</div>
-      <div>ลงชื่อ .................................................... พยาน<br>( .................................................... )</div>
+    <div class="print-bar">
+      <span>ตัวอย่างเอกสาร A4 · สัญญาเช่าห้องพัก #${rental.id} (ห้อง ${escapeHtml(rental.roomNumber)})</span>
+      <div class="print-actions">
+        <button type="button" class="btn btn-primary" onclick="window.print()">พิมพ์เอกสาร / บันทึก PDF</button>
+        <button type="button" class="btn btn-ghost" onclick="window.close()">ปิดหน้าต่าง</button>
+      </div>
     </div>
-    <button onclick="window.print()">พิมพ์เอกสาร</button>
+    <main class="sheet">
+      <table class="print-frame">
+        <thead><tr><td><div class="page-space"></div></td></tr></thead>
+        <tbody><tr><td>
+          <h1>สัญญาเช่าห้องพัก</h1>
+          <div class="meta">ทำที่ ${escapeHtml(dormInfo.value.name)} · วันที่ ${escapeHtml(rental.startDate)} · เลขที่สัญญา #${rental.id}</div>
+          <p class="indent">สัญญาทำขึ้นระหว่าง <strong>${escapeHtml(rental.tenantName)}</strong> เลขบัตรประชาชน <strong>${escapeHtml(rental.tenantIdCard)}</strong> เบอร์โทร <strong>${escapeHtml(rental.tenantPhone)}</strong> ผู้ติดต่อฉุกเฉิน <strong>${escapeHtml(rental.emergencyContact)}</strong> ซึ่งต่อไปในสัญญานี้จะเรียกว่า “ผู้เช่า” ฝ่ายหนึ่ง กับ <strong>${escapeHtml(dormInfo.value.name)}</strong> (${escapeHtml(dormInfo.value.manager)}) โทร ${escapeHtml(dormInfo.value.phone)} ซึ่งต่อไปในสัญญานี้จะเรียกว่า “ผู้ให้เช่า” อีกฝ่ายหนึ่ง</p>
+          <p class="indent">คู่สัญญาทั้งสองฝ่ายตกลงทำสัญญาเช่ากันมีข้อความดังต่อไปนี้</p>
+          <p class="indent"><strong>ข้อ 1.</strong> ทรัพย์ที่ผู้ให้เช่าตกลงให้เช่า และผู้เช่าตกลงเช่าห้องพักเลขที่ <strong>${escapeHtml(rental.roomNumber)}</strong> ชั้นที่ <strong>${escapeHtml(room?.floor || '—')}</strong> ชื่อหอพัก <strong>${escapeHtml(dormInfo.value.name)}</strong> ตั้งอยู่ ณ เลขที่ ${escapeHtml(dormInfo.value.address)} ซึ่งมีรายละเอียดเกี่ยวกับสภาพอาคาร รวมถึงทรัพย์สินและอุปกรณ์เครื่องใช้ต่าง ๆ ตามรายการที่ตรวจรับร่วมกัน${room?.equipment.length ? ` (${escapeHtml(room.equipment.join(', '))})` : ''}</p>
+          <p class="indent"><strong>ข้อ 2.</strong> วัตถุประสงค์ของการเช่า ผู้ให้เช่าตกลงให้เช่าทรัพย์ตามข้อ 1 เพื่อวัตถุประสงค์ในการพักอาศัยเท่านั้น (ห้ามนำสัตว์เลี้ยงทุกชนิดเข้ามาในอาคารเด็ดขาด)</p>
+          <p class="indent"><strong>ข้อ 3.</strong> อัตราค่าเช่าและระยะเวลาการเช่า คู่สัญญาตกลงเช่าทรัพย์ตามข้อ 1 มีกำหนดเวลา <strong>${rental.minimumMonths} เดือน</strong> นับตั้งแต่วันที่ <strong>${escapeHtml(rental.startDate)}</strong> ถึงวันที่ <strong>${endDate}</strong> โดยชำระค่าเช่าล่วงหน้าเป็นรายเดือน เดือนละ <strong>${money(rental.monthlyRent * 100)}</strong> โดยค่าเช่าเดือนแรกผู้เช่าได้ชำระให้แก่ผู้ให้เช่าในวันทำสัญญานี้แล้ว สำหรับค่าเช่าในเดือนต่อ ๆ ไป ผู้เช่าตกลงชำระให้แก่ผู้ให้เช่าตามกำหนดรอบบิลของหอพัก</p>
+          <p class="indent"><strong>ข้อ 4.</strong> เงินประกันการเช่า ในวันทำสัญญานี้ ผู้เช่าได้วางเงินประกันจำนวน <strong>${money(rental.securityDepositCents)}</strong> (หักจากเงินจองที่รับแล้ว ${money(rental.reservationDepositCents)}) ให้แก่ผู้ให้เช่า เงินประกันดังกล่าวเมื่อสัญญาสิ้นสุดลงไปแล้วกรณีใด ๆ หากผู้เช่าไม่ได้ติดค้างชำระค่าเช่า หรือก่อความเสียหายใด ๆ แก่ผู้ให้เช่า ผู้ให้เช่าจะคืนเงินจำนวนดังกล่าวให้แก่ผู้เช่าทันที (ภายใน 7 วัน) เว้นแต่ผู้เช่าประสงค์จะตรวจสอบสภาพความเสียหายที่ผู้เช่าต้องรับผิดชอบ แต่หากผู้เช่ายังค้างชำระค่าเช่าหรือก่อความเสียหายใด ๆ ให้แก่ผู้ให้เช่า ผู้เช่ายินยอมให้ผู้ให้เช่านำค่าเช่าที่ค้างชำระหรือค่าเสียหายมาหักจากเงินประกันดังกล่าวได้ และคืนเงินประกันภายใน 7 วันนับแต่วันที่สัญญาเช่าสิ้นสุดลงและผู้เช่าได้เข้าครอบครองอาคาร โดยผู้ให้เช่าจะรับภาระค่าใช้จ่ายในการนำเงินคืนตามวิธีการที่ผู้เช่าแจ้งให้ทราบ และหากเงินดังกล่าวไม่พอ ผู้เช่ายังจะต้องรับผิดชอบใช้แก่ผู้ให้เช่าจนครบ หากผู้เช่าออกก่อนครบระยะขั้นต่ำ <strong>${rental.minimumMonths} เดือน</strong> จะไม่ได้รับคืนเงินประกัน</p>
+          <p class="indent"><strong>ข้อ 5.</strong> ระเบียบหอพัก ผู้เช่าจะต้องปฏิบัติตามระเบียบหอพักที่ผู้ให้เช่าได้กำหนดไว้ หรือจะได้กำหนดไว้เป็นคราว ๆ เพื่อความเรียบร้อยและความปลอดภัยของผู้เช่าทุกคน และให้ถือว่าระเบียบดังกล่าวเป็นส่วนหนึ่งของสัญญาเช่านี้ด้วย</p>
+          <p class="indent"><strong>ข้อ 6.</strong> ค่าน้ำประปา ค่ากระแสไฟฟ้า ผู้เช่าจะต้องชำระค่าน้ำประปาและค่ากระแสไฟฟ้าให้แก่ผู้ให้เช่าตามจำนวนที่ใช้ในแต่ละเดือนตามมาตรวัดที่ได้ติดตั้งไว้หน้าห้องของผู้เช่า มิเตอร์น้ำเริ่มต้น <strong>${rental.initialWaterMeter / 100}</strong> มิเตอร์ไฟเริ่มต้น <strong>${rental.initialElectricityMeter / 100}</strong> ตามอัตราที่หอพักกำหนด ณ รอบบิลนั้น ๆ</p>
+          <p class="indent"><strong>ข้อ 7.</strong> การพักอาศัย การเช่าห้องพักตามข้อ 1 เพื่อวัตถุประสงค์เฉพาะให้ผู้เช่าพักอาศัยเท่านั้น ผู้เช่าจะนำบุคคลอื่นเข้ามาพักอาศัยไม่ได้ เว้นแต่จะได้รับความยินยอมจากผู้ดูแลหอพักก่อน</p>
+          <p class="indent"><strong>ข้อ 8.</strong> ห้ามการทำอาหารโดยใช้เตาแก๊ส หรืออุปกรณ์ไฟฟ้าที่เป็นอันตรายในห้องพัก</p>
+          <p class="indent"><strong>ข้อ 9.</strong> สิ่งอำนวยความสะดวกในหอพักหรือสิ่งอำนวยความสะดวกต่าง ๆ ในหอพัก เช่น โทรศัพท์ วิทยุ เกมส์ของเล่น ฯลฯ ซึ่งผู้ให้เช่าจัดบริการไว้ให้เป็นส่วนรวม ผู้เช่าจะต้องใช้ร่วมกับบุคคลอื่น และจะต้องใช้ด้วยความระมัดระวังเยี่ยงวิญญูชนพึงใช้ทรัพย์ของตน หากผู้เช่าทำให้ทรัพย์สินเสียหายไม่ว่าจะโดยจงใจหรือประมาทเลินเล่อก็ตาม ผู้เช่าจะต้องรับผิดในความเสียหายนั้นจนเต็มจำนวน</p>
+          <p class="indent"><strong>ข้อ 10.</strong> การปฏิบัติตัวของผู้เช่า ผู้เช่าต้องปฏิบัติตนให้อยู่ในฐานะผู้เช่าที่ดี หากผู้เช่าได้กระทำการใด ๆ อันก่อให้เกิดความเสียหายต่อผู้เช่าคนอื่น หรือต่อผู้ให้เช่า หรือในกรณีที่ผู้เช่าคนอื่นหรือผู้ให้เช่าไม่สามารถอยู่ร่วมกับผู้เช่าได้โดยปกติสุข ผู้ให้เช่ามีสิทธิบอกเลิกสัญญาเช่าได้ทันที และผู้เช่าต้องชำระค่าเสียหายที่เกิดขึ้นทั้งหมด โดยสละสิทธิเรียกร้องใด ๆ จากผู้ให้เช่า</p>
+          <p class="indent"><strong>ข้อ 11.</strong> การละทิ้งห้องพัก ในกรณีที่ผู้เช่าจะไม่อยู่ที่ห้องพักเป็นเวลาติดต่อเกินกว่า 5 วัน ผู้เช่าต้องมีหนังสือแจ้งให้ผู้ดูแลหอพักทราบล่วงหน้าไม่น้อยกว่า 2 วัน</p>
+          <p class="indent"><strong>ข้อ 12.</strong> การตรวจตราทรัพย์ ผู้เช่ายินยอมให้ผู้ให้เช่า หรือตัวแทนของผู้ให้เช่าตรวจตราห้องพักได้ตามสมควร</p>
+          <p class="indent"><strong>ข้อ 13.</strong> การเลิกสัญญาก่อนครบกำหนดระยะเวลาการเช่า โดยผู้เช่าในกรณีที่ผู้เช่าประสงค์จะเลิกสัญญาเช่าก่อนครบกำหนดระยะเวลาการเช่าตามข้อ 3 ผู้เช่าจะต้องมีคำบอกกล่าวเป็นหนังสือไปยังผู้ให้เช่าทราบไม่น้อยกว่า 30 วัน ทั้งนี้ผู้เช่าไม่ผิดนัดหรือค้างชำระค่าเช่าและมีเหตุจำเป็นอันสมควร</p>
+          <p class="indent"><strong>ข้อ 14.</strong> การผิดสัญญา ในกรณีที่ผู้เช่าผิดสัญญาเช่าไม่ว่าข้อหนึ่งข้อใดหรือหลายข้อรวมกัน ผู้ให้เช่าจะบอกกล่าวเป็นหนังสือให้ผู้เช่าปฏิบัติให้ถูกต้องตามสัญญาภายในระยะเวลาอย่างน้อยสามสิบวันนับแต่ผู้เช่าได้รับหนังสือ และผู้เช่าละเลยไม่ปฏิบัติตามหนังสือบอกกล่าวนั้น ผู้ให้เช่ามีสิทธิบอกเลิกสัญญาได้</p>
+          <p class="indent"><strong>ข้อ 15.</strong> เมื่อครบกำหนดสัญญาเช่านี้ถือว่าสัญญาเป็นอันยกเลิก แต่หากผู้เช่าประสงค์จะเช่าต่อโดยไม่ได้ยกเลิกสัญญาถือว่าสัญญามีผลบังคับต่อไปอีกหนึ่งเดือนถัดไป</p>
+          <p class="indent">สัญญานี้ทำขึ้นสองฉบับ มีข้อความถูกต้องตรงกัน คู่สัญญาได้อ่านและเข้าใจข้อความดีแล้ว เห็นว่าสมบูรณ์ถูกต้อง จึงได้ลงลายมือชื่อไว้เป็นสำคัญต่อหน้าพยาน</p>
+          <div class="sign">
+            <div><div class="sign-line">ลงชื่อ .................................................... ผู้เช่า</div>( ${escapeHtml(rental.tenantName)} )</div>
+            <div><div class="sign-line">ลงชื่อ .................................................... ผู้ให้เช่า</div>( ${escapeHtml(dormInfo.value.manager)} )</div>
+            <div><div class="sign-line">ลงชื่อ .................................................... พยาน</div>( .................................................... )</div>
+            <div><div class="sign-line">ลงชื่อ .................................................... พยาน</div>( .................................................... )</div>
+          </div>
+        </td></tr></tbody>
+        <tfoot><tr><td><div class="page-space"></div></td></tr></tfoot>
+      </table>
+    </main>
   </body></html>`)
   documentWindow.document.close()
 }
